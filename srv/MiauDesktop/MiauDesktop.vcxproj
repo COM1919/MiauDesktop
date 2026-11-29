@@ -204,6 +204,7 @@
     <ClInclude Include="Components\PerformanceMonitor.h" />
     <ClInclude Include="Components\WeatherDisplay.h" />
     <ClInclude Include="Components\TimeDisplay.h" />
+    <ClInclude Include="Components\AlarmClock.h" />
     <ClInclude Include="Components\TodoList.h" />
     <ClInclude Include="Components\ProcessManager.h" />
     <ClInclude Include="Config\Config.h" />

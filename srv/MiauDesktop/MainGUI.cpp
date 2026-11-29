@@ -23,6 +23,24 @@ std::string FilePath::Config()
     return WidePathToNarrow(dir.wstring());
 }
 
+// 判断窗口是否全屏
+// 重点：不能使用 GetSystemMetrics 获取屏幕大小，因为 GetSystemMetrics 获取的是主屏幕的大小
+// 如果有多个屏幕，并且前台窗口在非主屏幕上，GetSystemMetrics 获取的大小就不是正确的！会导致判断错误。
+static bool IsWindowFullScreen(HWND hWnd)
+{
+    // 获取窗口所在的监视器信息
+    MONITORINFO monitorInfo = { sizeof(MONITORINFO) };
+    if (GetMonitorInfo(MonitorFromWindow(hWnd, MONITOR_DEFAULTTONEAREST), &monitorInfo))
+        return false;
+    // 获取窗口的矩形区域
+    RECT windowRect;
+    if (!GetWindowRect(hWnd, &windowRect))
+        return false;
+    // 比较窗口矩形和监视器的完整矩形
+    return (windowRect.left == monitorInfo.rcMonitor.left && windowRect.top == monitorInfo.rcMonitor.top &&
+            windowRect.right == monitorInfo.rcMonitor.right && windowRect.bottom == monitorInfo.rcMonitor.bottom);
+}
+
 int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLine, int nCmdShow)
 {
 #ifdef MD_DEBUG_CMD
@@ -61,7 +79,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
     Config::Instance().AddItem("Settings.Animations.Ease", 5);   // 5 = OutCubic
     Config::Instance().LoadConfig();
     // 注意：组件在 RenderGui 中创建（此时才注册各自的配置项），
-    //       因此组件配置的加载放在组件注册之后进行（见 RenderGui）
+    // 因此组件配置的加载放在组件注册之后进行（见 RenderGui）
     // 加载全局设置（动画开关 / 速度 / 优先公式）到 AppSettings 缓存
     AppSettings::LoadGlobalSettings();
     // 将全局动画设置注册给 GuiBase::GuiAnimatedProgress（组件动画统一走全局设置）
@@ -75,7 +93,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
     RenderGui(hInstance);
 
     // 释放互斥量句柄
-    CloseHandle(hMutex);
+    if (hMutex) CloseHandle(hMutex);
 }
 
 int RenderGui(HINSTANCE hInstance)
@@ -192,6 +210,7 @@ int RenderGui(HINSTANCE hInstance)
     g_compManager.AddComponent(std::make_unique<Components::MusicDisplay>());
     g_compManager.AddComponent(std::make_unique<Components::WeatherDisplay>());
     g_compManager.AddComponent(std::make_unique<Components::TimeDisplay>());
+    g_compManager.AddComponent(std::make_unique<Components::AlarmClock>());
     g_compManager.AddComponent(std::make_unique<Components::TodoList>());
 #ifdef MD_DEBUG
     // 注册调试用的组件
@@ -209,25 +228,39 @@ int RenderGui(HINSTANCE hInstance)
     while (!isQuit)
     {
 		// 处理 Windows 消息循环
-        MSG msg;
-        while (PeekMessage(&msg, nullptr, 0U, 0U, PM_REMOVE))
         {
-            TranslateMessage(&msg);
-            DispatchMessage(&msg);
-            if (msg.message == WM_QUIT)
-                isQuit = true;
+            MSG msg;
+            while (PeekMessage(&msg, nullptr, 0U, 0U, PM_REMOVE))
+            {
+                TranslateMessage(&msg);
+                DispatchMessage(&msg);
+                if (msg.message == WM_QUIT)
+                    isQuit = true;
+            }
+            // 处理程序退出
+            if (isQuit)
+                break;
         }
-        // 处理程序退出
-        if (isQuit)
-            break;
-
         // 处理窗口最小化或屏幕锁定
-        if (RenderData::g_SwapChainOccluded && RenderData::g_pSwapChain->Present(0, DXGI_PRESENT_TEST) == DXGI_STATUS_OCCLUDED)
         {
-            Sleep(20);
-            continue;
+            if (RenderData::g_SwapChainOccluded && RenderData::g_pSwapChain->Present(0, DXGI_PRESENT_TEST) == DXGI_STATUS_OCCLUDED)
+            {
+                Sleep(800);
+                continue;
+            }
+            RenderData::g_SwapChainOccluded = false;
         }
-        RenderData::g_SwapChainOccluded = false;
+        // 前台窗口 最大化 / 全屏 时不渲染
+        {
+            HWND hForegroundWnd = GetForegroundWindow();
+			const bool isMaximized = IsZoomed(hForegroundWnd);             // 判断窗口最大化
+			const bool isFullScreen = IsWindowFullScreen(hForegroundWnd);  // 判断窗口全屏
+			if (IsZoomed(hForegroundWnd) || isFullScreen)
+            {
+				Sleep(800);
+				continue;
+            }
+        }
 
         // 滑动条动画处理
         ScrollAnim::HandleScrolling();

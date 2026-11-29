@@ -334,7 +334,7 @@ private:
         }
 
         {
-            std::lock_guard<std::mutex> lock(m_dataMutex);
+            std::unique_lock<std::mutex> dataLock(m_dataMutex);
             if (ok)
                 m_data = std::move(parsed);
             else

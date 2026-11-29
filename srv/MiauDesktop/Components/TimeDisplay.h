@@ -403,37 +403,37 @@ private:
     }
 
     // 辅助字号：随主字号缩放，但保留可读下限
-    float SmallFontSize() const
+    inline float SmallFontSize() const
     {
         return std::clamp(static_cast<float>(m_fontSize) * 0.5f, 14.0f, static_cast<float>(m_fontSize) * 0.62f);
     }
 
-    float PeriodFontSize() const
+    inline float PeriodFontSize() const
     {
         return std::clamp(static_cast<float>(m_fontSize) * 0.26f, 12.0f, 28.0f);
     }
 
-    float DateFontSize() const
+    inline float DateFontSize() const
     {
         return std::clamp(static_cast<float>(m_fontSize) * 0.32f, 12.0f, 20.0f);
     }
 
-    float MainLineHeight() const
+    inline float MainLineHeight() const
     {
         return static_cast<float>(m_fontSize) * 1.12f;
     }
 
-    float DateLineHeight() const
+    inline float DateLineHeight() const
     {
         return DateFontSize() * 1.5f;
     }
 
-    float AnalogClockSize() const
+    inline float AnalogClockSize() const
     {
         return std::clamp(static_cast<float>(m_fontSize) * 2.0f, 96.0f, 180.0f);
     }
 
-    float ContentHeight() const
+    inline float ContentHeight() const
     {
         float height = 0.0f;
         if (m_showAnalogClock)

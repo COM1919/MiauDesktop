@@ -6,6 +6,7 @@
 #endif
 
 #include <microsoft.ui.xaml.window.h>
+#include <shobjidl.h>
 #include <cwchar>
 #include <thread>
 #include <atomic>
@@ -20,6 +21,7 @@ namespace winrt
     using namespace Microsoft::UI::Xaml::Media::Animation;
     using namespace Microsoft::UI::Dispatching;
     using namespace Windows::Graphics;
+    using namespace Windows::Storage::Pickers;
 }
 
 using namespace Miau::Settings;
@@ -378,6 +380,25 @@ namespace winrt::MiauSettings::implementation
                 });
             return BuildRowShell(title, descriptionPtr, combo);
         }
+        case ItemKind::FilePicker:
+        {
+            StackPanel panel;
+            panel.Orientation(Orientation::Horizontal);
+            panel.Spacing(8);
+            TextBlock selectedFile = MakeText(item.stringValue.empty() ? L"未选择" : ToH(item.stringValue), L"ItemDescriptionStyle");
+            selectedFile.Width(220);
+            selectedFile.TextTrimming(TextTrimming::CharacterEllipsis);
+            selectedFile.VerticalAlignment(VerticalAlignment::Center);
+            Button button;
+            button.Content(box_value(L"选择 WAV"));
+            button.Click([this, item, componentName](IInspectable const&, RoutedEventArgs const&)
+                {
+                    PickAudioFile(item, componentName);
+                });
+            panel.Children().Append(selectedFile);
+            panel.Children().Append(button);
+            return BuildRowShell(title, descriptionPtr, panel);
+        }
         case ItemKind::Action:
         default:
         {
@@ -393,6 +414,39 @@ namespace winrt::MiauSettings::implementation
             return BuildRowShell(title, descriptionPtr, button);
         }
         }
+    }
+
+    IAsyncAction MainWindow::PickAudioFile(SettingItem item, std::string componentName)
+    {
+        try
+        {
+            HWND hwnd = nullptr;
+            Window self = *this;
+            self.as<IWindowNative>()->get_WindowHandle(&hwnd);
+
+            FileOpenPicker picker;
+            picker.ViewMode(PickerViewMode::List);
+            picker.SuggestedStartLocation(PickerLocationId::MusicLibrary);
+            picker.FileTypeFilter().Append(L".wav");
+            check_hresult(picker.as<IInitializeWithWindow>()->Initialize(hwnd));
+
+            auto file = co_await picker.PickSingleFileAsync();
+            if (file)
+            {
+                Command command;
+                command.type = componentName.empty() ? CommandType::kSetGlobal : CommandType::kSetSetting;
+                command.name = std::move(componentName);
+                command.key = item.key;
+                command.valueKind = ValueKind::String;
+                command.stringValue = winrt::to_string(file.Path());
+                SendCommand(command);
+                RebuildContent();
+            }
+        }
+        catch (winrt::hresult_error const&)
+        {
+        }
+        co_return;
     }
 
     void MainWindow::RebuildContent()

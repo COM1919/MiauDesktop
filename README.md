@@ -4,8 +4,6 @@
 
 **一个开源桌面组件项目，追求轻量、实用、美观、功能强大。**
 
----
-
 基于 **Dear ImGui + DirectX 11** 的 Windows 桌面组件框架：**独立**且**支持半透明**的卡片式小部件，<br/>
 同时加上一个独立的 **WinUI 3 设置中心**。
 
@@ -14,7 +12,7 @@
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/COM1919/MiauDesktop?style=flat-square&color=8b949e"></a>
   <img alt="CMake 3.14+" src="https://img.shields.io/badge/CMake-3.14%2B-064F8C?logo=cmake&logoColor=white">
   <img alt="Dx11" src="https://img.shields.io/badge/DirectX11-rendering-5586A4?logo=vulkan&logoColor=white">
-  <img alt="WIN32 API" src="https://img.shields.io/badge/GLFW%20%2F%20SDL2-windowing-111111">
+  <img alt="WIN32 API" src="https://img.shields.io/badge/WIN32 API-windowing-222222">
   <a href="https://github.com/COM1919/MiauDesktop/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/COM1919/MiauDesktop.svg?style=flat-square&color=dbab09&labelColor=161b22&logo=github&logoColor=white"></a>
 </p>
 

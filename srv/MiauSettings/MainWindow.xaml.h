@@ -36,6 +36,9 @@ namespace winrt::MiauSettings::implementation
         winrt::Microsoft::UI::Xaml::Controls::Border CreateSettingRow(
             Miau::Settings::SettingItem const& item,
             std::string const& componentName);
+        winrt::Windows::Foundation::IAsyncAction PickAudioFile(
+            Miau::Settings::SettingItem item,
+            std::string componentName);
 
         // 监听"再次启动设置程序"事件（已运行实例被唤起）
         void StartShowEventWatcher();

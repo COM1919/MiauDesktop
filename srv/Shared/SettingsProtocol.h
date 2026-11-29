@@ -36,6 +36,7 @@ namespace Settings
         Slider,   // 滑块（数值）
         Choice,   // 下拉选择
         Action,   // 按钮（无值，仅触发命令）
+        FilePicker, // 文件选择器（字符串路径）
     };
 
     // 设置项取值类型
@@ -133,6 +134,7 @@ namespace Settings
             case ItemKind::Slider: return "slider";
             case ItemKind::Choice: return "choice";
             case ItemKind::Action: return "action";
+            case ItemKind::FilePicker: return "file_picker";
             }
             return "toggle";
         }
@@ -142,6 +144,7 @@ namespace Settings
             if (text == "slider") return ItemKind::Slider;
             if (text == "choice") return ItemKind::Choice;
             if (text == "action") return ItemKind::Action;
+            if (text == "file_picker") return ItemKind::FilePicker;
             return ItemKind::Toggle;
         }
 
