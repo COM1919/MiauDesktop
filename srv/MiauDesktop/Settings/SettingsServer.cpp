@@ -78,6 +78,44 @@ namespace
     {
         std::vector<SettingItem> items;
 
+        // --- 外观 ---
+        SettingItem theme;
+        theme.key = "Settings.Theme.Mode";
+        theme.label = "主题模式";
+        theme.group = "外观";
+        theme.description = "跟随系统时自动使用 Windows 的明暗主题";
+        theme.kind = ItemKind::Choice;
+        theme.valueKind = ValueKind::Number;
+        theme.options = { "跟随系统", "暗色", "亮色" };
+        theme.selectedIndex = AppSettings::g_themeMode;
+        theme.numberValue = static_cast<double>(AppSettings::g_themeMode);
+        items.push_back(theme);
+
+        SettingItem background;
+        background.key = "Settings.Background.Style";
+        background.label = "组件背景样式";
+        background.group = "外观";
+        background.description = "液体玻璃/毛玻璃会透出桌面背景，毛玻璃使用模糊的壁纸快照";
+        background.kind = ItemKind::Choice;
+        background.valueKind = ValueKind::Number;
+        background.options = { "不透明", "液体玻璃", "毛玻璃", "半透明" };
+        background.selectedIndex = AppSettings::g_backgroundStyle;
+        background.numberValue = static_cast<double>(AppSettings::g_backgroundStyle);
+        items.push_back(background);
+
+        SettingItem source;
+        source.key = "Settings.Background.Source";
+        source.label = "玻璃背景数据源";
+        source.group = "外观";
+        source.description = "实时桌面会透出背后的动态内容；静态壁纸开销更低，适合低性能设备";
+        source.kind = ItemKind::Choice;
+        source.valueKind = ValueKind::Number;
+        source.options = { "实时桌面", "静态壁纸" };
+        source.selectedIndex = AppSettings::g_backdropSource;
+        source.numberValue = static_cast<double>(AppSettings::g_backdropSource);
+        items.push_back(source);
+
+        // --- 动画 ---
         SettingItem anim;
         anim.key = "Settings.Animations.Enabled";
         anim.label = "启用组件动画";
@@ -175,6 +213,40 @@ namespace
             if (index > 8) index = 8;
             AppSettings::g_animEaseIndex = index;
             config.Set(command.key, AppSettings::g_animEaseIndex);
+        }
+        else if (command.key == "Settings.Theme.Mode")
+        {
+            int mode = static_cast<int>(command.numberValue + 0.5);
+            if (mode < 0) mode = 0;
+            if (mode > 2) mode = 2;
+            AppSettings::g_themeMode = mode;
+            config.Set(command.key, AppSettings::g_themeMode);
+            AppSettings::ApplyThemeSettings();
+        }
+        else if (command.key == "Settings.Background.Style")
+        {
+            int style = static_cast<int>(command.numberValue + 0.5);
+            if (style < 0) style = 0;
+            if (style > 3) style = 3;
+            const bool enteringFrosted =
+                (AppSettings::g_backgroundStyle != 2 && style == 2);
+            AppSettings::g_backgroundStyle = style;
+            config.Set(command.key, AppSettings::g_backgroundStyle);
+            AppSettings::ApplyThemeSettings();
+            // 静态模式下切到玻璃样式时重新读一次壁纸（用户可能刚换过）
+            if ((enteringFrosted || style == 1) && AppSettings::g_backdropSource == 1)
+                GuiBase::Glass::RefreshStaticBackdrop();
+        }
+        else if (command.key == "Settings.Background.Source")
+        {
+            int source = static_cast<int>(command.numberValue + 0.5);
+            if (source < 0) source = 0;
+            if (source > 1) source = 1;
+            AppSettings::g_backdropSource = source;
+            config.Set(command.key, AppSettings::g_backdropSource);
+            AppSettings::ApplyThemeSettings();
+            if (source == 1)
+                GuiBase::Glass::RefreshStaticBackdrop();
         }
         else
         {

@@ -183,6 +183,15 @@
     <ClCompile Include="GuiBase\GuiContainer.cpp">
       <Filter>源文件\GuiBase</Filter>
     </ClCompile>
+    <ClCompile Include="GuiBase\GuiGlass.cpp">
+      <Filter>源文件\GuiBase</Filter>
+    </ClCompile>
+    <ClCompile Include="GuiBase\third_party\liquidDX11\glass.cpp">
+      <Filter>源文件\GuiBase\third_party\liquidDX11</Filter>
+    </ClCompile>
+    <ClCompile Include="GuiBase\third_party\liquidDX11\backdrop.cpp">
+      <Filter>源文件\GuiBase\third_party\liquidDX11</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="ImGui\imconfig.h">
@@ -307,6 +316,21 @@
     </ClInclude>
     <ClInclude Include="GuiBase\GuiBase.h">
       <Filter>头文件\GuiBase</Filter>
+    </ClInclude>
+    <ClInclude Include="GuiBase\GuiGlass.h">
+      <Filter>头文件\GuiBase</Filter>
+    </ClInclude>
+    <ClInclude Include="GuiBase\third_party\liquidDX11\glass.h">
+      <Filter>头文件\GuiBase\third_party\liquidDX11</Filter>
+    </ClInclude>
+    <ClInclude Include="GuiBase\third_party\liquidDX11\backdrop.h">
+      <Filter>头文件\GuiBase\third_party\liquidDX11</Filter>
+    </ClInclude>
+    <ClInclude Include="GuiBase\third_party\liquidDX11\shaders.h">
+      <Filter>头文件\GuiBase\third_party\liquidDX11</Filter>
+    </ClInclude>
+    <ClInclude Include="GuiBase\third_party\liquidDX11\spring.h">
+      <Filter>头文件\GuiBase\third_party\liquidDX11</Filter>
     </ClInclude>
     <ClInclude Include="Stb\stb_c_lexer.h">
       <Filter>Stb</Filter>

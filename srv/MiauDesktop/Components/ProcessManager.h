@@ -118,7 +118,7 @@ protected:
         }
 
         // 使用全局 ImGuiStyle 默认配色 + GuiBase 主题令牌，组件不再 PushStyleColor
-        const GuiBase::GuiThemeTokens tokens = GuiBase::Theme::Dark();
+        const GuiBase::GuiThemeTokens tokens = GuiBase::Theme::Current();
 
         ImGui::Spacing();
 
@@ -572,7 +572,7 @@ private:
         if (lower.find("explorer") != std::string::npos)  return GuiBase::GuiColor(1.0f, 0.85f, 0.4f, 1.0f);
         if (lower.find("chrome") != std::string::npos)    return GuiBase::GuiColor(0.26f, 0.73f, 0.96f, 1.0f);
         if (lower.find("code") != std::string::npos)      return GuiBase::GuiColor(0.3f, 0.6f, 1.0f, 1.0f);
-        return GuiBase::WithAlpha(GuiBase::Theme::Dark().text, 0.55f);
+        return GuiBase::WithAlpha(GuiBase::Theme::Current().text, 0.55f);
     }
 
     // 系统关键进程黑名单：不可交互、与桌面用户无关的内核/会话进程

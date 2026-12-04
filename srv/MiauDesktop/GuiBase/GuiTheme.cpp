@@ -6,6 +6,12 @@
 
 namespace GuiBase
 {
+    namespace
+    {
+        // 当前生效主题是否为暗色（由应用层设置同步）
+        bool g_currentDark = true;
+    }
+
     // 根据阴影分级与主题模式获取阴影样式
     // 暗色主题使用纯黑阴影，亮色主题使用带蓝调的深色阴影
     GuiShadowStyle GetShadowStyle(GuiShadowLevel level, bool isDark)
@@ -79,6 +85,22 @@ namespace GuiBase
             t.border        = GuiColor(0.80f, 0.80f, 0.80f, 1.0f);
             t.isDark        = false;
             return t;
+        }
+
+        // 当前生效主题：应用层根据"跟随系统 / 暗色 / 亮色"设置写入
+        GuiThemeTokens Current()
+        {
+            return g_currentDark ? Dark() : Light();
+        }
+
+        void SetCurrentDark(bool dark)
+        {
+            g_currentDark = dark;
+        }
+
+        bool IsCurrentDark()
+        {
+            return g_currentDark;
         }
     }
 

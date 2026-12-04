@@ -12,7 +12,7 @@ namespace GuiBase
 {
     // Card 样式默认构造：使用暗色主题令牌
     GuiCardStyle::GuiCardStyle()
-        : GuiCardStyle(Theme::Dark())
+        : GuiCardStyle(Theme::Current())
     {
     }
 

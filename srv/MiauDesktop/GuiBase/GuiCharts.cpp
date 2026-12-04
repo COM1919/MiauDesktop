@@ -22,7 +22,7 @@ namespace GuiBase
 
     // 图表样式默认构造：使用暗色主题
     GuiChartStyle::GuiChartStyle()
-        : GuiChartStyle(Theme::Dark())
+        : GuiChartStyle(Theme::Current())
     {
     }
 
@@ -540,7 +540,7 @@ namespace GuiBase
     // =========================================================================
     void GuiProgress(const char* label, float value, const GuiProgressOptions& options)
     {
-        const GuiThemeTokens tokens = Theme::Dark();
+        const GuiThemeTokens tokens = Theme::Current();
         ImGui::PushID(label != nullptr ? label : "##gui_progress");
 
         const float width = options.width > 0.0f
@@ -863,7 +863,7 @@ namespace GuiBase
     // =========================================================================
     void GuiClock(const char* label, const ImVec2& size, const GuiClockOptions& options)
     {
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
         ImGui::PushID(label != nullptr ? label : "##gui_clock");
 
         const ImVec2 pos = ImGui::GetCursorScreenPos();

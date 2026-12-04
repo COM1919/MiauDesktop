@@ -159,22 +159,12 @@ void Component::Draw()
         // 注册当前窗口 ID，用于鼠标穿透
         g_compManager.RegisterCurrentWindow();
 
-        // 绘制 GUI Card 背景
+        // 绘制组件背景（不透明 / 液体玻璃 / 毛玻璃 / 半透明，由外观设置决定）
         if (m_useGuiRendering)
         {
             ImGuiWindow* win = ImGui::GetCurrentWindow();
             if (win)
-            {
-                ImDrawList* drawList = win->DrawList;
-                GuiBase::GuiCardStyle cardStyle;
-                // 使用半透明背景（alpha=0.88），与窗口透明度一致
-                cardStyle.backgroundColor.a = 0.88f;
-                // 边框使用 EUI 主题色，alpha 略低
-                cardStyle.borderAlpha = 0.5f;
-                // 窗口内部不绘制阴影（阴影在 End 后的 BackgroundDrawList 上绘制）
-                cardStyle.shadow.blur = 0.0f;
-                GuiBase::DrawGuiCardBackground(drawList, win->Pos, win->Size, cardStyle);
-            }
+                GuiBase::Glass::DrawComponentBackground(win->DrawList, win->Pos, win->Size, 18.0f);
         }
 
         // 调用派生类实现的具体绘制内容
@@ -193,7 +183,8 @@ void Component::Draw()
     }
 
     // 绘制窗口软阴影（风格是高斯软阴影，panel 级：blur=24/offsetY=8/alpha=0.28）
-    if (m_useGuiRendering)
+    // 玻璃样式由 GPU 通道自己带投影；这里再叠一层会盖在玻璃上，把面板压黑
+    if (m_useGuiRendering && !GuiBase::Glass::UsesGpuBackground())
     {
         ImGuiWindow* win = ImGui::FindWindowByName(m_name.c_str());
         if (win)
@@ -203,7 +194,10 @@ void Component::Draw()
             panelShadow.blur = 24.0f;
             panelShadow.offsetX = 0.0f;
             panelShadow.offsetY = 8.0f;
-            panelShadow.color = GuiBase::GuiColor(0.0f, 0.0f, 0.0f, 0.28f);
+            // 暗色用纯黑阴影，亮色用带蓝调的浅阴影（与 EUI 一致）
+            panelShadow.color = GuiBase::Theme::IsCurrentDark()
+                                    ? GuiBase::GuiColor(0.0f, 0.0f, 0.0f, 0.28f)
+                                    : GuiBase::GuiColor(0.10f, 0.14f, 0.22f, 0.13f);
             GuiBase::DrawGuiSoftShadow(bg, win->Pos, win->Size, panelShadow, 18.0f);
         }
     }

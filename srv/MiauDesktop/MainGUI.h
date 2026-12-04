@@ -31,6 +31,8 @@ HWND g_hWnd = nullptr;
 
 int RenderGui(HINSTANCE hInstance);
 void SetupImGuiStyle();
+// 仅刷新 ImGui 颜色（亮色 / 暗色），用于运行时主题切换
+void ApplyImGuiThemeColors(bool dark);
 void UpdateWindowRgn();
 LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 

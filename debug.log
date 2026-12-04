@@ -1,0 +1,46 @@
+[28604:4748:1204/212220.982:ERROR:server_launcher.cpp(278)] ServerLauncher: exe not found, path: D:\Program Files\SogouInput\16.6.0.4385\SogouCloud.exe
+[28604:4748:1204/212220.982:WARNING:server_launcher.cpp(194)] ServerLauncher: Failed to launch server
+[28604:4748:1204/212220.982:ERROR:kernel_shell_client.cpp(242)] KernelShellClient: EnsureServerRunning failed
+[28604:24516:1204/212221.039:WARNING:kernel_service_proxy.cpp(690)] [KernelServiceProxy] NotifyLifecycleEvent called when not connected, event=1
+[28604:24516:1204/212221.039:WARNING:kernel_service_proxy.cpp(690)] [KernelServiceProxy] NotifyLifecycleEvent called when not connected, event=1
+[28604:24516:1204/212221.043:WARNING:kernel_parameter_setter.cc(150)] [KernelParameterSetter] NotifyDoublePinyinSchemeChanged failed, scheme=Sogou status=1
+[28604:24516:1204/212221.043:WARNING:t_skinfilemap.cpp(63)] SGRenderLog:CheckUpdate newMem.OpenMem Suc, szNewMem:Local\sgime_skin.v5.filemap.sogouime
+[28604:24516:1204/212221.043:WARNING:t_skinfilemap.cpp(65)] SGRenderLog:CheckUpdate finish: old version:1
+[28604:24516:1204/212221.043:WARNING:t_skinfilemap.cpp(67)] SGRenderLog:CheckUpdate finish: new version:5
+[28604:24516:1204/212221.117:WARNING:kernel_service_proxy.cpp(690)] [KernelServiceProxy] NotifyLifecycleEvent called when not connected, event=2
+[28604:4748:1204/212221.492:ERROR:server_launcher.cpp(278)] ServerLauncher: exe not found, path: D:\Program Files\SogouInput\16.6.0.4385\SogouCloud.exe
+[28604:4748:1204/212221.492:WARNING:server_launcher.cpp(194)] ServerLauncher: Failed to launch server
+[28604:4748:1204/212221.492:ERROR:kernel_shell_client.cpp(242)] KernelShellClient: EnsureServerRunning failed
+[28604:4748:1204/212222.007:ERROR:server_launcher.cpp(278)] ServerLauncher: exe not found, path: D:\Program Files\SogouInput\16.6.0.4385\SogouCloud.exe
+[28604:4748:1204/212222.007:WARNING:server_launcher.cpp(194)] ServerLauncher: Failed to launch server
+[28604:4748:1204/212222.007:ERROR:kernel_shell_client.cpp(242)] KernelShellClient: EnsureServerRunning failed
+[28604:4748:1204/212222.511:ERROR:server_launcher.cpp(278)] ServerLauncher: exe not found, path: D:\Program Files\SogouInput\16.6.0.4385\SogouCloud.exe
+[28604:4748:1204/212222.511:WARNING:server_launcher.cpp(194)] ServerLauncher: Failed to launch server
+[28604:4748:1204/212222.511:ERROR:kernel_shell_client.cpp(242)] KernelShellClient: EnsureServerRunning failed
+[28604:4748:1204/212223.022:ERROR:server_launcher.cpp(278)] ServerLauncher: exe not found, path: D:\Program Files\SogouInput\16.6.0.4385\SogouCloud.exe
+[28604:4748:1204/212223.022:WARNING:server_launcher.cpp(194)] ServerLauncher: Failed to launch server
+[28604:4748:1204/212223.022:ERROR:kernel_shell_client.cpp(242)] KernelShellClient: EnsureServerRunning failed
+[28604:4748:1204/212223.022:ERROR:kernel_shell_client.cpp(159)] KernelShellClient: Max reconnect attempts reached, giving up
+[13288:6676:1204/212241.651:ERROR:server_launcher.cpp(278)] ServerLauncher: exe not found, path: D:\Program Files\SogouInput\16.6.0.4385\SogouCloud.exe
+[13288:6676:1204/212241.651:WARNING:server_launcher.cpp(194)] ServerLauncher: Failed to launch server
+[13288:6676:1204/212241.651:ERROR:kernel_shell_client.cpp(242)] KernelShellClient: EnsureServerRunning failed
+[13288:27696:1204/212241.714:WARNING:kernel_service_proxy.cpp(690)] [KernelServiceProxy] NotifyLifecycleEvent called when not connected, event=1
+[13288:27696:1204/212241.714:WARNING:kernel_service_proxy.cpp(690)] [KernelServiceProxy] NotifyLifecycleEvent called when not connected, event=1
+[13288:27696:1204/212241.717:WARNING:kernel_parameter_setter.cc(150)] [KernelParameterSetter] NotifyDoublePinyinSchemeChanged failed, scheme=Sogou status=1
+[13288:27696:1204/212241.718:WARNING:t_skinfilemap.cpp(63)] SGRenderLog:CheckUpdate newMem.OpenMem Suc, szNewMem:Local\sgime_skin.v5.filemap.sogouime
+[13288:27696:1204/212241.718:WARNING:t_skinfilemap.cpp(65)] SGRenderLog:CheckUpdate finish: old version:1
+[13288:27696:1204/212241.718:WARNING:t_skinfilemap.cpp(67)] SGRenderLog:CheckUpdate finish: new version:5
+[13288:6676:1204/212242.159:ERROR:server_launcher.cpp(278)] ServerLauncher: exe not found, path: D:\Program Files\SogouInput\16.6.0.4385\SogouCloud.exe
+[13288:6676:1204/212242.159:WARNING:server_launcher.cpp(194)] ServerLauncher: Failed to launch server
+[13288:6676:1204/212242.159:ERROR:kernel_shell_client.cpp(242)] KernelShellClient: EnsureServerRunning failed
+[13288:6676:1204/212242.673:ERROR:server_launcher.cpp(278)] ServerLauncher: exe not found, path: D:\Program Files\SogouInput\16.6.0.4385\SogouCloud.exe
+[13288:6676:1204/212242.673:WARNING:server_launcher.cpp(194)] ServerLauncher: Failed to launch server
+[13288:6676:1204/212242.673:ERROR:kernel_shell_client.cpp(242)] KernelShellClient: EnsureServerRunning failed
+[13288:6676:1204/212243.175:ERROR:server_launcher.cpp(278)] ServerLauncher: exe not found, path: D:\Program Files\SogouInput\16.6.0.4385\SogouCloud.exe
+[13288:6676:1204/212243.175:WARNING:server_launcher.cpp(194)] ServerLauncher: Failed to launch server
+[13288:6676:1204/212243.175:ERROR:kernel_shell_client.cpp(242)] KernelShellClient: EnsureServerRunning failed
+[13288:6676:1204/212243.688:ERROR:server_launcher.cpp(278)] ServerLauncher: exe not found, path: D:\Program Files\SogouInput\16.6.0.4385\SogouCloud.exe
+[13288:6676:1204/212243.688:WARNING:server_launcher.cpp(194)] ServerLauncher: Failed to launch server
+[13288:6676:1204/212243.688:ERROR:kernel_shell_client.cpp(242)] KernelShellClient: EnsureServerRunning failed
+[13288:6676:1204/212243.688:ERROR:kernel_shell_client.cpp(159)] KernelShellClient: Max reconnect attempts reached, giving up
+[13288:27696:1204/212244.288:WARNING:kernel_service_proxy.cpp(690)] [KernelServiceProxy] NotifyLifecycleEvent called when not connected, event=2

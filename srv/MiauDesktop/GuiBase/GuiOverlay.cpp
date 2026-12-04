@@ -21,7 +21,7 @@ namespace GuiBase
         }
 
         ImGuiIO& io = ImGui::GetIO();
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
 
         // 定位：position 为 (-1, -1) 时跟随鼠标并偏移 (12, 12)
         ImVec2 anchor = position;
@@ -79,7 +79,7 @@ namespace GuiBase
         }
 
         ImGuiIO& io = ImGui::GetIO();
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
 
         bool closed = false;
         ImGui::PushID(title);
@@ -230,7 +230,7 @@ namespace GuiBase
                          ImGuiWindowFlags_NoNav))
         {
             ImDrawList* drawList = ImGui::GetWindowDrawList();
-            GuiThemeTokens tokens = Theme::Dark();
+            GuiThemeTokens tokens = Theme::Current();
 
             // 菜单几何：宽度取最长项自适应，高度按项数计算
             const float itemHeight = 32.0f;
@@ -372,7 +372,7 @@ namespace GuiBase
         }
 
         ImGuiIO& io = ImGui::GetIO();
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
         ImDrawList* drawList = ImGui::GetForegroundDrawList();
         ImFont* font = ImGui::GetFont();
         const float fontSize = tokens.typography.label;
@@ -476,7 +476,7 @@ namespace GuiBase
         }
 
         ImGuiIO& io = ImGui::GetIO();
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
         ImDrawList* drawList = ImGui::GetForegroundDrawList();
         ImFont* font = ImGui::GetFont();
         if (font == nullptr)
@@ -639,7 +639,7 @@ namespace GuiBase
         }
 
         ImGuiIO& io = ImGui::GetIO();
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
         bool closed = false;
 
         ImGui::PushID(title);
@@ -796,7 +796,7 @@ namespace GuiBase
         static ImVec2 s_treeOpenPos(0.0f, 0.0f);
 
         ImGuiIO& io = ImGui::GetIO();
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
 
         // 右键释放：打开或重定位本菜单
         if (ImGui::IsMouseReleased(ImGuiMouseButton_Right))

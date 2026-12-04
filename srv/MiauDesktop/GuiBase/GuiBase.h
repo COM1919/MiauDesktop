@@ -224,6 +224,12 @@ namespace GuiBase
     {
         GuiThemeTokens Dark();
         GuiThemeTokens Light();
+
+        // 当前生效主题：由应用层根据"跟随系统 / 暗色 / 亮色"设置切换
+        // 所有组件应优先使用 Current()，而不是硬编码 Dark()
+        GuiThemeTokens Current();
+        void SetCurrentDark(bool dark);
+        bool IsCurrentDark();
     }
 
     // =========================================================================
@@ -1583,3 +1589,8 @@ void CleanupDeviceD3D();
 void CreateRenderTarget();
 void CleanupRenderTarget();
 bool InitDirectComposition(IDXGIDevice* dxgiDevice, HWND hWnd);
+
+// =============================================================================
+// 扩展模块：组件玻璃背景（GuiGlass.cpp / GuiGlass.h）
+// =============================================================================
+#include "GuiGlass.h"

@@ -121,6 +121,100 @@ void AppSettings::LoadGlobalSettings()
         if (g_animEaseIndex < 0) g_animEaseIndex = 0;
         if (g_animEaseIndex > 8) g_animEaseIndex = 8;
     }
+
+    // 外观设置
+    if (cfg.HasItem("Settings.Theme.Mode"))
+    {
+        g_themeMode = cfg.Get<int>("Settings.Theme.Mode");
+        if (g_themeMode < 0) g_themeMode = 0;
+        if (g_themeMode > 2) g_themeMode = 2;
+    }
+    if (cfg.HasItem("Settings.Background.Style"))
+    {
+        g_backgroundStyle = cfg.Get<int>("Settings.Background.Style");
+        if (g_backgroundStyle < 0) g_backgroundStyle = 0;
+        if (g_backgroundStyle > 3) g_backgroundStyle = 3;
+    }
+    if (cfg.HasItem("Settings.Background.Source"))
+    {
+        g_backdropSource = cfg.Get<int>("Settings.Background.Source");
+        if (g_backdropSource < 0) g_backdropSource = 0;
+        if (g_backdropSource > 1) g_backdropSource = 1;
+    }
+    ApplyThemeSettings();
+}
+
+// 读取系统"应用主题"是否为暗色
+bool AppSettings::IsSystemDarkMode()
+{
+    HKEY key = nullptr;
+    bool dark = false;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER,
+                      L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+                      0, KEY_READ, &key) == ERROR_SUCCESS)
+    {
+        DWORD value = 1; // 缺省视为浅色
+        DWORD size = sizeof(value);
+        DWORD type = 0;
+        if (RegQueryValueExW(key, L"AppsUseLightTheme", nullptr, &type,
+                             reinterpret_cast<LPBYTE>(&value), &size) == ERROR_SUCCESS &&
+            type == REG_DWORD)
+        {
+            dark = (value == 0);
+        }
+        RegCloseKey(key);
+    }
+    return dark;
+}
+
+// 根据设置计算实际主题并同步到 GuiBase（组件下一帧立即生效）
+void AppSettings::ApplyThemeSettings()
+{
+    bool dark = false;
+    if (g_themeMode == 1)
+        dark = true;
+    else if (g_themeMode == 2)
+        dark = false;
+    else
+        dark = IsSystemDarkMode();
+
+    g_effectiveDark = dark;
+    GuiBase::Theme::SetCurrentDark(dark);
+    GuiBase::Glass::SetBackdropStyle(static_cast<GuiBase::Glass::BackdropStyle>(g_backgroundStyle));
+    g_themeChanged = true;
+
+    // 数据源：实时桌面 / 静态壁纸（静态模式在设备就绪后才会真正上传纹理）
+    GuiBase::Glass::SetBackdropSource(
+        g_backdropSource == 1 ? GuiBase::Glass::BackdropSource::Static
+                              : GuiBase::Glass::BackdropSource::Realtime);
+}
+
+// 主循环每帧调用：跟随系统时低频轮询系统主题变化
+void AppSettings::UpdateTheme()
+{
+    if (g_themeMode != 0)
+        return;
+
+    static ULONGLONG lastCheck = 0;
+    const ULONGLONG now = GetTickCount64();
+    if (now - lastCheck < 1500)
+        return;
+    lastCheck = now;
+
+    const bool systemDark = IsSystemDarkMode();
+    if (systemDark != g_effectiveDark)
+    {
+        g_effectiveDark = systemDark;
+        GuiBase::Theme::SetCurrentDark(systemDark);
+        g_themeChanged = true;
+    }
+}
+
+bool AppSettings::ConsumeThemeChanged()
+{
+    const bool changed = g_themeChanged;
+    g_themeChanged = false;
+    return changed;
 }
 
 // 实时保存配置：各组件配置写回配置树 + 全局配置写盘（picojson）

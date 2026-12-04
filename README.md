@@ -218,14 +218,29 @@ g_compManager.AddComponent(std::make_unique<Components::HelloCard>()); // 注册
 
 ---
 
-## ⚠️ 项目现状与已知限制
+## ⚠️ 关于项目
+
+### 注意事项和已知限制
 
 - 项目仍在开发中，功能可用但部分交互体验尚待优化。
 - 一些使用体验仍有改进空间。
 - 窗口字体固定读取 `C:\Windows\Fonts\msyhbd.ttc`（微软雅黑粗体），后续考虑自定义字体和动态获取。
 - 源码默认开启 `MD_DEBUG`：包含调试控制台、窗口置顶、控件画廊与 Debug Demo。
 
-*注：理论上 Windows 7 也可以使用，但我并没有实际测试过。*
+*注：理论上 Windows 7 也可以使用，但并没有实际测试过。*
+
+### 关于开发方式
+
+本项目部分使用 AI 辅助开发：
+
+- 最初，整个底层框架为 古法编程，后续陆续引入AI辅助（其实是网页版AI）；
+- 框架、功能与 UI 封装成熟后，组件代码交由 AI 基于已暴露的接口开发，以保持代码规范；
+- 项目后期接近 “Vibecoding”，但我可不相信大肥鱼写的代码不会有BUGs；
+- 在项目后期时，GuiBase 的代码大部分由 AI 参考 EUI-NEO 而编写的，我只是负责一个一个测试和指导方向。
+
+### 关于项目
+
+**项目架构图：[架构.md](/docs/架构.md)**
 
 ---
 
@@ -237,15 +252,6 @@ g_compManager.AddComponent(std::make_unique<Components::HelloCard>()); // 注册
 - [imgui_md](https://github.com/mekhontsev/imgui_md)、[imgui_toggle](https://github.com/cmdwtf/imgui_toggle)、[TextEditor](https://github.com/BalazsJako/ImGuiColorTextEdit)
 - [Font Awesome](https://fontawesome.com/)、[stb](https://github.com/nothings/stb)、[PicoJSON](https://github.com/kazuho/picojson)
 - [wttr.in](https://wttr.in) —— 免费的天气查询
-
-### 关于开发方式
-
-本项目部分使用 AI 辅助开发：
-
-- 最初，整个底层框架为古法编程，后续陆续引入AI辅助（其实是网页版AI）；
-- 框架、功能与 UI 封装成熟后，组件代码交由 AI 基于已暴露的接口开发，以保持代码规范；
-- 项目后期接近 “Vibecoding”，但框架部分始终由人工把控（我可不相信大肥鱼写的代码不会有BUGs）；
-- 在项目后期时，GuiBase 的代码大部分由 AI 参考 EUI-NEO 而编写的，我只是负责一个一个测试和指导方向。
 
 ---
 

@@ -22,7 +22,7 @@ namespace GuiBase
             return false;
         }
 
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
         ImGui::PushID(label);
 
         ImDrawList* drawList = ImGui::GetWindowDrawList();
@@ -125,7 +125,7 @@ namespace GuiBase
             return false;
         }
 
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
         ImGui::PushID(label);
 
         ImDrawList* drawList = ImGui::GetWindowDrawList();
@@ -516,7 +516,7 @@ namespace GuiBase
             return;
         }
 
-        const GuiThemeTokens tokens = Theme::Dark(); // 每帧仅取一次令牌
+        const GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
         const float headerHeight = 40.0f;
         const float rowHeight = std::max(1.0f, options.rowHeight);
         const float radius = tokens.radius.card;
@@ -788,7 +788,7 @@ namespace GuiBase
             return false;
         }
 
-        const GuiThemeTokens tokens = Theme::Dark(); // 每帧仅取一次令牌
+        const GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
         const ImVec2 pos = ImGui::GetCursorScreenPos();
         const ImVec2 maxPos(pos.x + width, pos.y + height);
         const float centerX = pos.x + width * 0.5f;
@@ -1268,7 +1268,7 @@ namespace GuiBase
             return;
         }
 
-        const GuiThemeTokens tokens = Theme::Dark();
+        const GuiThemeTokens tokens = Theme::Current();
         GuiText("##columns_title", "列设置", 0.0f, WithAlpha(tokens.text, 0.72f));
         ImGui::Separator();
         for (int index = 0; index < itemCount; ++index)

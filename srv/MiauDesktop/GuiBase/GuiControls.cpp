@@ -70,7 +70,7 @@ namespace GuiBase
         bool SliderFloatImpl(const char* label, float* value, float vMin, float vMax,
                              const char* valueText, const GuiSliderOptions& options)
         {
-            GuiThemeTokens tokens = Theme::Dark();
+            GuiThemeTokens tokens = Theme::Current();
             const float width = std::max(60.0f, options.width);
             const float height = std::max(12.0f, options.height);
             const float gap = tokens.spacing.compact;
@@ -227,7 +227,7 @@ namespace GuiBase
     // =========================================================================
     bool GuiButton(const char* label, const ImVec2& size)
     {
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
         const float width = size.x > 0.0f ? size.x : 120.0f;
         const float height = size.y > 0.0f ? size.y : 36.0f;
         const float rounding = tokens.radius.control;
@@ -271,7 +271,7 @@ namespace GuiBase
     // =========================================================================
     bool GuiPillButton(const char* label, const ImVec2& size)
     {
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
         const float width = size.x > 0.0f ? size.x : 120.0f;
         const float height = size.y > 0.0f ? size.y : 36.0f;
         const float rounding = height * 0.5f;
@@ -368,7 +368,7 @@ namespace GuiBase
     // =========================================================================
     bool GuiSwitch(const char* label, bool* value)
     {
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
         const float trackWidth = 44.0f;
         const float trackHeight = 24.0f;
         const float height = 24.0f;
@@ -438,7 +438,7 @@ namespace GuiBase
 
     bool GuiCheckboxEx(const char* label, bool* value, const GuiCheckboxOptions& options)
     {
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
         const float fontSize = options.fontSize > 0.0f ? options.fontSize : tokens.typography.control;
         const float boxSize = options.boxSize > 0.0f ? options.boxSize : tokens.control.indicator;
         const float gap = tokens.spacing.control;
@@ -541,7 +541,7 @@ namespace GuiBase
 
     bool GuiRadioEx(const char* label, bool* value, const GuiRadioOptions& options)
     {
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
         const float fontSize = options.fontSize > 0.0f ? options.fontSize : tokens.typography.control;
         const float outerSize = options.dotSize > 0.0f ? options.dotSize : tokens.control.indicator;
         const float gap = tokens.spacing.control;
@@ -628,7 +628,7 @@ namespace GuiBase
             return false;
         }
 
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
         const float height = 36.0f;
         const float radius = tokens.radius.control + tokens.spacing.hairline;
         const float innerInset = std::max(0.0f, tokens.spacing.tiny - tokens.spacing.hairline);
@@ -723,7 +723,7 @@ namespace GuiBase
     // =========================================================================
     bool GuiStepper(const char* label, int* value, int step, int minValue, int maxValue)
     {
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
         const float width = 140.0f;
         const float height = 36.0f;
         const float buttonWidth = height;
@@ -960,7 +960,7 @@ namespace GuiBase
     bool GuiButtonEx(const char* label, const ImVec2& size, const char* icon,
                      bool disabled, float pressScale)
     {
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
         const float width = size.x > 0.0f ? size.x : 120.0f;
         const float height = size.y > 0.0f ? size.y : 36.0f;
         const float rounding = tokens.radius.control;
@@ -1052,7 +1052,7 @@ namespace GuiBase
             return false;
         }
 
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
         const float width = 180.0f;
         const float height = 34.0f;
         const float buttonWidth = 32.0f;

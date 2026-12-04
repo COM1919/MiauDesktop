@@ -191,7 +191,7 @@ namespace GuiBase
     // 由于 InputText 需要 char 缓冲区，这里通过 std::string 的临时缓冲区拷贝
     bool GuiInputText(const char* label, std::string* value, const ImVec2& size)
     {
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
         if (value == nullptr)
         {
             return false;
@@ -253,7 +253,7 @@ namespace GuiBase
     bool GuiDropdownEx(const char* label, const char* const* items, int itemCount,
                        int* selectedIndex, const GuiDropdownOptions& options)
     {
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
         bool changed = false;
 
         ImGui::PushID(label);
@@ -491,7 +491,7 @@ namespace GuiBase
             return false;
         }
 
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
         bool changed = false;
         ImGui::PushID(label);
 
@@ -800,7 +800,7 @@ namespace GuiBase
             return false;
         }
 
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
         bool changed = false;
         ImGui::PushID(label);
 
@@ -1123,7 +1123,7 @@ namespace GuiBase
             return false;
         }
 
-        GuiThemeTokens tokens = Theme::Dark();
+        GuiThemeTokens tokens = Theme::Current();
         const int safeMinuteStep = std::clamp(minuteStep, 1, 30); // timepicker.h:66 的分钟步进范围
         bool changed = false;
 
@@ -1185,7 +1185,7 @@ namespace GuiBase
             return false;
         }
 
-        GuiThemeTokens tokens = Theme::Dark(); // 每帧仅取一次令牌
+        GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
         const float width = size.x > 0.0f ? size.x : 220.0f;
         const float inset = std::max(0.0f, options.inset);
         const float lineHeight = std::max(20.0f, tokens.control.field);

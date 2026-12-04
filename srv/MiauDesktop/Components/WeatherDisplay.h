@@ -125,7 +125,7 @@ protected:
             data = m_data;
         }
 
-        GuiBase::GuiThemeTokens tokens = GuiBase::Theme::Dark();
+        GuiBase::GuiThemeTokens tokens = GuiBase::Theme::Current();
         const ImVec4 textColor = tokens.text.ToImVec4();
         const ImVec4 subColor(0.62f, 0.64f, 0.70f, 1.0f);
         const ImVec4 accentColor = tokens.primary.ToImVec4();

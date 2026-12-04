@@ -232,7 +232,7 @@ namespace GuiBase
             return ImVec2(0.0f, 0.0f);
         }
 
-        const GuiThemeTokens tokens = Theme::Dark(); // 每帧仅取一次令牌
+        const GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
         ImFont* font = ImGui::GetFont();
         if (font == nullptr)
         {
@@ -266,7 +266,7 @@ namespace GuiBase
             return ImVec2(0.0f, 0.0f);
         }
 
-        const GuiThemeTokens tokens = Theme::Dark(); // 每帧仅取一次令牌
+        const GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
         ImFont* font = ImGui::GetFont();
         if (font == nullptr)
         {
@@ -352,7 +352,7 @@ namespace GuiBase
             return;
         }
 
-        const GuiThemeTokens tokens = Theme::Dark(); // 每帧仅取一次令牌
+        const GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
         const ImVec2 pos = ImGui::GetCursorScreenPos();
         const ImVec2 maxPos(pos.x + width, pos.y + height);
         const float useRounding = std::max(0.0f, rounding);
@@ -535,21 +535,21 @@ namespace GuiBase
     // =========================================================================
     void GuiTextBody(const char* label, const char* text, float maxWidth)
     {
-        const GuiThemeTokens tokens = Theme::Dark();
+        const GuiThemeTokens tokens = Theme::Current();
         GuiText(label, text, tokens.typography.label, WithAlpha(tokens.text, 0.68f),
                 GuiTextAlign::Left, maxWidth);
     }
 
     void GuiTextTitle(const char* label, const char* text, float maxWidth)
     {
-        const GuiThemeTokens tokens = Theme::Dark();
+        const GuiThemeTokens tokens = Theme::Current();
         GuiText(label, text, tokens.typography.display, WithAlpha(tokens.text, 0.98f),
                 GuiTextAlign::Left, maxWidth);
     }
 
     void GuiTextSubtitle(const char* label, const char* text, float maxWidth)
     {
-        const GuiThemeTokens tokens = Theme::Dark();
+        const GuiThemeTokens tokens = Theme::Current();
         GuiText(label, text, tokens.typography.subtitle, WithAlpha(tokens.text, 0.72f),
                 GuiTextAlign::Left, maxWidth);
     }

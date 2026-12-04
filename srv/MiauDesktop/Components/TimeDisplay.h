@@ -158,7 +158,7 @@ protected:
         // 否则 Component::Draw 末尾用当前帧实际尺寸回写 m_windowSize，
         // 会把刚算好的尺寸冲掉，窗口被永久卡在 ImGui 最小尺寸。
 
-        const GuiBase::GuiThemeTokens tokens = GuiBase::Theme::Dark();
+        const GuiBase::GuiThemeTokens tokens = GuiBase::Theme::Current();
         const GuiBase::GuiColor timeColor = TimeColor(tokens);
         const ImU32 timeU32 = timeColor.ToImU32();
         const ImU32 subColor = GuiBase::WithAlpha(tokens.text, 0.62f).ToImU32();

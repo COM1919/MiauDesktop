@@ -375,7 +375,7 @@ namespace GuiBase
     // 粗细取 theme.h 的 ControlSizeTokens.scrollbar
     // =========================================================================
     GuiScrollStyle::GuiScrollStyle()
-        : GuiScrollStyle(Theme::Dark())
+        : GuiScrollStyle(Theme::Current())
     {
     }
 
@@ -401,7 +401,7 @@ namespace GuiBase
             return false;
         }
 
-        GuiThemeTokens tokens = Theme::Dark(); // 每帧仅取一次令牌
+        GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
 
         const float barWidth = (size.x > 0.0f) ? size.x : style.thickness;
         const float barHeight = (size.y > 0.0f) ? size.y : style.thickness;
@@ -454,11 +454,14 @@ namespace GuiBase
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
         ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, 0.0f);
+        // 滚动内容区保持透明，避免子窗口背景遮住组件的玻璃/半透明底色
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
 
         const bool visible = ImGui::BeginChild(label != nullptr ? label : "##gui_scrollview",
                                               ImVec2(contentWidth, size.y), ImGuiChildFlags_None,
                                               flags | ImGuiWindowFlags_NoScrollbar |
                                                   ImGuiWindowFlags_NoScrollWithMouse);
+        ImGui::PopStyleColor();
 
         if (g_scrollViewDepth < kScrollViewMaxDepth)
         {
@@ -519,7 +522,7 @@ namespace GuiBase
             return;
         }
 
-        GuiThemeTokens tokens = Theme::Dark(); // 每帧仅取一次令牌
+        GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
         const float viewportHeight = local.size.y;
         const float maxOffset = std::max(0.0f, contentHeight - viewportHeight);
         float current = std::clamp(*local.offset, 0.0f, maxOffset);
@@ -561,7 +564,7 @@ namespace GuiBase
             return range;
         }
 
-        GuiThemeTokens tokens = Theme::Dark(); // 每帧仅取一次令牌
+        GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
 
         // 滚动条宽度 / 间隙 / 滚轮步进可由 scrollOptions 覆盖（virtuallist.h:42-45/83）
         const float barWidth = (scrollOptions.scrollbarWidth > 0.0f) ? scrollOptions.scrollbarWidth
@@ -653,7 +656,7 @@ namespace GuiBase
             return false;
         }
 
-        GuiThemeTokens tokens = Theme::Dark(); // 每帧仅取一次令牌
+        GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
 
         const float row = std::max(1.0f, rowHeight);
         const ImVec2 rowMin(range.min.x, range.min.y + row * static_cast<float>(index) - range.offset);
@@ -738,7 +741,7 @@ namespace GuiBase
             return range;
         }
 
-        GuiThemeTokens tokens = Theme::Dark(); // 每帧仅取一次令牌
+        GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
 
         const int safeItemCount = std::max(0, itemCount);
         const int safeColumns = std::max(1, columns);
@@ -886,7 +889,7 @@ namespace GuiBase
             return false;
         }
 
-        GuiThemeTokens tokens = Theme::Dark(); // 每帧仅取一次令牌
+        GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
 
         const MasonryCell& cell = layout.cells[static_cast<std::size_t>(index)];
         const ImVec2 viewMin = layout.viewMin;

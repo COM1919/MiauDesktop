@@ -16,6 +16,14 @@ namespace AppSettings
     inline float g_animSpeed = 1.0f;     // 动画速度倍速
     inline int g_animEaseIndex = 5;      // 优先动画公式索引：0 = Lerp（指数平滑），1..8 = GuiEase(索引-1)，默认 OutCubic
 
+    // === 外观设置（缓存，启动时从配置加载）===
+    // 配置路径：Settings.Theme.Mode / Settings.Background.Style（挂在配置根节点）
+    inline int g_themeMode = 0;          // 主题模式：0 = 跟随系统，1 = 暗色，2 = 亮色
+    inline int g_backgroundStyle = 3;    // 背景样式：0 = 不透明，1 = 液体玻璃，2 = 毛玻璃，3 = 半透明
+    inline int g_backdropSource = 0;     // 玻璃背景数据源：0 = 实时桌面，1 = 静态壁纸
+    inline bool g_effectiveDark = true;  // 当前实际生效的主题（由模式计算得出）
+    inline bool g_themeChanged = false;  // 主题是否刚变化（主循环据此刷新 ImGui 样式）
+
     // 主循环钩子
     void PostDraw();                 // 每帧绘制结束后调用（编辑模式辅助线与按钮）
     void PreDraw();                  // 每帧绘制开始前调用（编辑模式拖拽/缩放处理）
@@ -38,4 +46,14 @@ namespace AppSettings
     void LoadGlobalSettings();
     // 实时保存配置（各组件配置写回 + 全局配置写盘）
     void SaveConfigNow();
+
+    // === 外观 / 主题 ===
+    // 读取系统是否使用暗色应用主题（跟随系统时使用）
+    bool IsSystemDarkMode();
+    // 根据 g_themeMode / g_backgroundStyle 计算实际主题并同步到 GuiBase
+    void ApplyThemeSettings();
+    // 主循环每帧调用：跟随系统时轮询系统主题变化
+    void UpdateTheme();
+    // 取走"主题已变化"标记（返回 true 表示需要刷新 ImGui 样式）
+    bool ConsumeThemeChanged();
 }

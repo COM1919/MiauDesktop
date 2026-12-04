@@ -494,7 +494,7 @@ namespace GuiBase
     // =========================================================================
     bool BeginGuiCard(const char* label, const ImVec2& size, const GuiCardOptions& options)
     {
-        const GuiThemeTokens tokens = Theme::Dark();
+        const GuiThemeTokens tokens = Theme::Current();
         ImGui::PushID(label != nullptr ? label : "##gui_card");
 
         const ImVec2 pos = ImGui::GetCursorScreenPos();

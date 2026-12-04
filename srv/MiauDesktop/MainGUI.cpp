@@ -77,6 +77,10 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
     Config::Instance().AddItem("Settings.Animations.Enabled", true);
     Config::Instance().AddItem("Settings.Animations.Speed", 1.0f);
     Config::Instance().AddItem("Settings.Animations.Ease", 5);   // 5 = OutCubic
+    // 外观设置：主题模式（0 跟随系统 / 1 暗色 / 2 亮色）与组件背景样式
+    Config::Instance().AddItem("Settings.Theme.Mode", 0);
+    Config::Instance().AddItem("Settings.Background.Style", 3); // 3 = 半透明（保持原有观感）
+    Config::Instance().AddItem("Settings.Background.Source", 0); // 0 = 实时桌面，1 = 静态壁纸
     Config::Instance().LoadConfig();
     // 注意：组件在 RenderGui 中创建（此时才注册各自的配置项），
     // 因此组件配置的加载放在组件注册之后进行（见 RenderGui）
@@ -142,6 +146,9 @@ int RenderGui(HINSTANCE hInstance)
         return 2;
     }
 
+    // 玻璃渲染初始化：必须在窗口显示前，静态壁纸兜底需要一张干净的桌面
+    GuiBase::Glass::Initialize(g_hWnd);
+
     ShowWindow(g_hWnd, SW_SHOW);
     UpdateWindow(g_hWnd);
 
@@ -153,9 +160,10 @@ int RenderGui(HINSTANCE hInstance)
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO(); (void)io;
 
-    // 设置 ImGui 样式
+    // 设置 ImGui 样式（先套用暗色基准，再按当前生效主题覆盖颜色）
     ImGui::StyleColorsDark();
     SetupImGuiStyle();
+    ApplyImGuiThemeColors(AppSettings::g_effectiveDark);
 
     // 设置 DPI 缩放
     ImGuiStyle& style = ImGui::GetStyle();
@@ -265,9 +273,15 @@ int RenderGui(HINSTANCE hInstance)
         // 滑动条动画处理
         ScrollAnim::HandleScrolling();
 
+        // 跟随系统主题时轮询系统主题变化；变化后刷新 ImGui 颜色
+        AppSettings::UpdateTheme();
+        if (AppSettings::ConsumeThemeChanged())
+            ApplyImGuiThemeColors(AppSettings::g_effectiveDark);
+
         ImGui_ImplDX11_NewFrame();
         ImGui_ImplWin32_NewFrame();
         ImGui::NewFrame();
+        GuiBase::Glass::NewFrame();
         {
             // 编辑模式前置处理：拖拽检测和对齐计算
             AppSettings::PreDraw();
@@ -289,6 +303,11 @@ int RenderGui(HINSTANCE hInstance)
         RenderData::g_pd3dDeviceContext->OMSetRenderTargets(1, &RenderData::g_mainRenderTargetView, nullptr);
         const float color[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
         RenderData::g_pd3dDeviceContext->ClearRenderTargetView(RenderData::g_mainRenderTargetView, color);
+        // 液体玻璃 / 毛玻璃：在 ImGui 内容之前画进同一个后台缓冲
+        GuiBase::Glass::RenderToTarget(RenderData::g_pd3dDeviceContext,
+                                       RenderData::g_mainRenderTargetView,
+                                       (int)ImGui::GetIO().DisplaySize.x,
+                                       (int)ImGui::GetIO().DisplaySize.y);
         ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
 
 		HRESULT hr = RenderData::g_pSwapChain->Present(1, 0);   // 使用垂直同步（VSync）
@@ -311,6 +330,7 @@ int RenderGui(HINSTANCE hInstance)
     g_compManager.Clear();
 
     AppSettings::RemoveTrayIcon();
+    GuiBase::Glass::Shutdown();
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();
@@ -363,9 +383,10 @@ void UpdateWindowRgn()
     }
 
     // 构建所有可见组件窗口矩形的并集区域（含阴影扩展范围）
-    // 阴影参数：blur=24, offsetY=8，向四周扩展 blur，向底部额外扩展 offsetY
-    const float shadowExpand = 26.0f;   // 略大于 blur=24，确保阴影完全包含
-    const float shadowBottomExtra = 10.0f; // 略大于 offsetY=8
+    // 玻璃样式由着色器画 46~52px 的投影，区域要留够，否则阴影会被硬切
+    const bool gpuGlass = GuiBase::Glass::UsesGpuBackground();
+    const float shadowExpand = gpuGlass ? 72.0f : 26.0f;
+    const float shadowBottomExtra = gpuGlass ? 28.0f : 10.0f;
 
     HRGN hrgnCombined = CreateRectRgn(0, 0, 0, 0);  // 起始空区域
     bool hasAny = false;
@@ -435,59 +456,127 @@ void SetupImGuiStyle()
     style.ButtonTextAlign = ImVec2(0.5f, 0.5f);
     style.SelectableTextAlign = ImVec2(0.0f, 0.0f);
 
-    style.Colors[ImGuiCol_Text] = ImVec4(0.776f, 0.816f, 0.961f, 1.0f);         // Catppuccin text #c6d0f5
-    style.Colors[ImGuiCol_TextDisabled] = ImVec4(0.647f, 0.678f, 0.808f, 1.0f); // subtext0 #a5adce
-    style.Colors[ImGuiCol_WindowBg] = ImVec4(0.078431375f, 0.08627451f, 0.101960786f, 0.88f);
-    style.Colors[ImGuiCol_ChildBg] = ImVec4(0.09411765f, 0.101960786f, 0.11764706f, 0.88f);
-    style.Colors[ImGuiCol_PopupBg] = ImVec4(0.078431375f, 0.08627451f, 0.101960786f, 1.0f);
-    style.Colors[ImGuiCol_Border] = ImVec4(0.15686275f, 0.16862746f, 0.19215687f, 1.0f);
-    style.Colors[ImGuiCol_BorderShadow] = ImVec4(0.078431375f, 0.08627451f, 0.101960786f, 1.0f);
-    style.Colors[ImGuiCol_FrameBg] = ImVec4(0.11372549f, 0.1254902f, 0.15294118f, 1.0f);
-    style.Colors[ImGuiCol_FrameBgHovered] = ImVec4(0.15686275f, 0.16862746f, 0.19215687f, 1.0f);
-    style.Colors[ImGuiCol_FrameBgActive] = ImVec4(0.15686275f, 0.16862746f, 0.19215687f, 1.0f);
-    style.Colors[ImGuiCol_TitleBg] = ImVec4(0.047058824f, 0.05490196f, 0.07058824f, 1.0f);
-    style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.047058824f, 0.05490196f, 0.07058824f, 1.0f);
-    style.Colors[ImGuiCol_TitleBgCollapsed] = ImVec4(0.078431375f, 0.08627451f, 0.101960786f, 1.0f);
-    style.Colors[ImGuiCol_MenuBarBg] = ImVec4(0.09803922f, 0.105882354f, 0.12156863f, 1.0f);
-    style.Colors[ImGuiCol_ScrollbarBg] = ImVec4(0.047058824f, 0.05490196f, 0.07058824f, 1.0f);
-    style.Colors[ImGuiCol_ScrollbarGrab] = ImVec4(0.11764706f, 0.13333334f, 0.14901961f, 1.0f);
-    style.Colors[ImGuiCol_ScrollbarGrabHovered] = ImVec4(0.15686275f, 0.16862746f, 0.19215687f, 1.0f);
-    style.Colors[ImGuiCol_ScrollbarGrabActive] = ImVec4(0.11764706f, 0.13333334f, 0.14901961f, 1.0f);
-    style.Colors[ImGuiCol_CheckMark] = ImVec4(0.972549f, 1.0f, 0.49803922f, 1.0f);
-    style.Colors[ImGuiCol_SliderGrab] = ImVec4(0.972549f, 1.0f, 0.49803922f, 1.0f);
-    style.Colors[ImGuiCol_SliderGrabActive] = ImVec4(1.0f, 0.79607844f, 0.49803922f, 1.0f);
-    style.Colors[ImGuiCol_Button] = ImVec4(0.0f, 0.0f, 0.0f, 0.0f);              // 默认透明（与背景一致）
-    style.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.149f, 0.153f, 0.169f, 1.0f); // (38,39,43) 比背景淡
-    style.Colors[ImGuiCol_ButtonActive] = ImVec4(0.165f, 0.173f, 0.188f, 1.0f);  // (42,44,48) 按下略亮
-    style.Colors[ImGuiCol_Header] = ImVec4(0.14117648f, 0.16470589f, 0.20784314f, 1.0f);
-    style.Colors[ImGuiCol_HeaderHovered] = ImVec4(0.105882354f, 0.105882354f, 0.105882354f, 1.0f);
-    style.Colors[ImGuiCol_HeaderActive] = ImVec4(0.078431375f, 0.08627451f, 0.101960786f, 1.0f);
-    style.Colors[ImGuiCol_Separator] = ImVec4(0.12941177f, 0.14901961f, 0.19215687f, 1.0f);
-    style.Colors[ImGuiCol_SeparatorHovered] = ImVec4(0.15686275f, 0.18431373f, 0.2509804f, 1.0f);
-    style.Colors[ImGuiCol_SeparatorActive] = ImVec4(0.15686275f, 0.18431373f, 0.2509804f, 1.0f);
-    style.Colors[ImGuiCol_ResizeGrip] = ImVec4(0.14509805f, 0.14509805f, 0.14509805f, 1.0f);
-    style.Colors[ImGuiCol_ResizeGripHovered] = ImVec4(0.972549f, 1.0f, 0.49803922f, 1.0f);
-    style.Colors[ImGuiCol_ResizeGripActive] = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
-    style.Colors[ImGuiCol_Tab] = ImVec4(0.078431375f, 0.08627451f, 0.101960786f, 1.0f);
-    style.Colors[ImGuiCol_TabHovered] = ImVec4(0.11764706f, 0.13333334f, 0.14901961f, 1.0f);
-    style.Colors[ImGuiCol_TabSelected] = ImVec4(0.11764706f, 0.13333334f, 0.14901961f, 1.0f);
-    style.Colors[ImGuiCol_TabDimmed] = ImVec4(0.078431375f, 0.08627451f, 0.101960786f, 1.0f);
-    style.Colors[ImGuiCol_TabDimmedSelected] = ImVec4(0.1254902f, 0.27450982f, 0.57254905f, 1.0f);
-    style.Colors[ImGuiCol_PlotLines] = ImVec4(0.52156866f, 0.6f, 0.7019608f, 1.0f);
-    style.Colors[ImGuiCol_PlotLinesHovered] = ImVec4(0.039215688f, 0.98039216f, 0.98039216f, 1.0f);
-    style.Colors[ImGuiCol_PlotHistogram] = ImVec4(0.88235295f, 0.79607844f, 0.56078434f, 1.0f);
-    style.Colors[ImGuiCol_PlotHistogramHovered] = ImVec4(0.95686275f, 0.95686275f, 0.95686275f, 1.0f);
-    style.Colors[ImGuiCol_TableHeaderBg] = ImVec4(0.047058824f, 0.05490196f, 0.07058824f, 1.0f);
-    style.Colors[ImGuiCol_TableBorderStrong] = ImVec4(0.047058824f, 0.05490196f, 0.07058824f, 1.0f);
-    style.Colors[ImGuiCol_TableBorderLight] = ImVec4(0.102f, 0.110f, 0.125f, 1.0f);  // (26,28,32) 深灰细线
-    style.Colors[ImGuiCol_TableRowBg] = ImVec4(0.11764706f, 0.13333334f, 0.14901961f, 1.0f);
-    style.Colors[ImGuiCol_TableRowBgAlt] = ImVec4(0.09803922f, 0.105882354f, 0.12156863f, 1.0f);
-    style.Colors[ImGuiCol_TextSelectedBg] = ImVec4(0.9372549f, 0.9372549f, 0.9372549f, 1.0f);
-    style.Colors[ImGuiCol_DragDropTarget] = ImVec4(0.49803922f, 0.5137255f, 1.0f, 1.0f);
-    style.Colors[ImGuiCol_NavHighlight] = ImVec4(0.26666668f, 0.2901961f, 1.0f, 1.0f);
-    style.Colors[ImGuiCol_NavWindowingHighlight] = ImVec4(0.49803922f, 0.5137255f, 1.0f, 1.0f);
-    style.Colors[ImGuiCol_NavWindowingDimBg] = ImVec4(0.19607843f, 0.1764706f, 0.54509807f, 0.5019608f);
-    style.Colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.19607843f, 0.1764706f, 0.54509807f, 0.5019608f);
+    ApplyImGuiThemeColors(true);
+}
+
+// 只刷新颜色（不影响间距 / 缩放），供运行时切换亮色 / 暗色主题使用
+void ApplyImGuiThemeColors(bool dark)
+{
+    ImVec4* c = ImGui::GetStyle().Colors;
+    if (dark)
+    {
+        c[ImGuiCol_Text] = ImVec4(0.776f, 0.816f, 0.961f, 1.0f);         // Catppuccin text #c6d0f5
+        c[ImGuiCol_TextDisabled] = ImVec4(0.647f, 0.678f, 0.808f, 1.0f); // subtext0 #a5adce
+        c[ImGuiCol_WindowBg] = ImVec4(0.078431375f, 0.08627451f, 0.101960786f, 0.88f);
+        c[ImGuiCol_ChildBg] = ImVec4(0.09411765f, 0.101960786f, 0.11764706f, 0.88f);
+        c[ImGuiCol_PopupBg] = ImVec4(0.078431375f, 0.08627451f, 0.101960786f, 1.0f);
+        c[ImGuiCol_Border] = ImVec4(0.15686275f, 0.16862746f, 0.19215687f, 1.0f);
+        c[ImGuiCol_BorderShadow] = ImVec4(0.078431375f, 0.08627451f, 0.101960786f, 1.0f);
+        c[ImGuiCol_FrameBg] = ImVec4(0.11372549f, 0.1254902f, 0.15294118f, 1.0f);
+        c[ImGuiCol_FrameBgHovered] = ImVec4(0.15686275f, 0.16862746f, 0.19215687f, 1.0f);
+        c[ImGuiCol_FrameBgActive] = ImVec4(0.15686275f, 0.16862746f, 0.19215687f, 1.0f);
+        c[ImGuiCol_TitleBg] = ImVec4(0.047058824f, 0.05490196f, 0.07058824f, 1.0f);
+        c[ImGuiCol_TitleBgActive] = ImVec4(0.047058824f, 0.05490196f, 0.07058824f, 1.0f);
+        c[ImGuiCol_TitleBgCollapsed] = ImVec4(0.078431375f, 0.08627451f, 0.101960786f, 1.0f);
+        c[ImGuiCol_MenuBarBg] = ImVec4(0.09803922f, 0.105882354f, 0.12156863f, 1.0f);
+        c[ImGuiCol_ScrollbarBg] = ImVec4(0.047058824f, 0.05490196f, 0.07058824f, 1.0f);
+        c[ImGuiCol_ScrollbarGrab] = ImVec4(0.11764706f, 0.13333334f, 0.14901961f, 1.0f);
+        c[ImGuiCol_ScrollbarGrabHovered] = ImVec4(0.15686275f, 0.16862746f, 0.19215687f, 1.0f);
+        c[ImGuiCol_ScrollbarGrabActive] = ImVec4(0.11764706f, 0.13333334f, 0.14901961f, 1.0f);
+        c[ImGuiCol_CheckMark] = ImVec4(0.972549f, 1.0f, 0.49803922f, 1.0f);
+        c[ImGuiCol_SliderGrab] = ImVec4(0.972549f, 1.0f, 0.49803922f, 1.0f);
+        c[ImGuiCol_SliderGrabActive] = ImVec4(1.0f, 0.79607844f, 0.49803922f, 1.0f);
+        c[ImGuiCol_Button] = ImVec4(0.0f, 0.0f, 0.0f, 0.0f);              // 默认透明（与背景一致）
+        c[ImGuiCol_ButtonHovered] = ImVec4(0.149f, 0.153f, 0.169f, 1.0f); // (38,39,43) 比背景淡
+        c[ImGuiCol_ButtonActive] = ImVec4(0.165f, 0.173f, 0.188f, 1.0f);  // (42,44,48) 按下略亮
+        c[ImGuiCol_Header] = ImVec4(0.14117648f, 0.16470589f, 0.20784314f, 1.0f);
+        c[ImGuiCol_HeaderHovered] = ImVec4(0.105882354f, 0.105882354f, 0.105882354f, 1.0f);
+        c[ImGuiCol_HeaderActive] = ImVec4(0.078431375f, 0.08627451f, 0.101960786f, 1.0f);
+        c[ImGuiCol_Separator] = ImVec4(0.12941177f, 0.14901961f, 0.19215687f, 1.0f);
+        c[ImGuiCol_SeparatorHovered] = ImVec4(0.15686275f, 0.18431373f, 0.2509804f, 1.0f);
+        c[ImGuiCol_SeparatorActive] = ImVec4(0.15686275f, 0.18431373f, 0.2509804f, 1.0f);
+        c[ImGuiCol_ResizeGrip] = ImVec4(0.14509805f, 0.14509805f, 0.14509805f, 1.0f);
+        c[ImGuiCol_ResizeGripHovered] = ImVec4(0.972549f, 1.0f, 0.49803922f, 1.0f);
+        c[ImGuiCol_ResizeGripActive] = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
+        c[ImGuiCol_Tab] = ImVec4(0.078431375f, 0.08627451f, 0.101960786f, 1.0f);
+        c[ImGuiCol_TabHovered] = ImVec4(0.11764706f, 0.13333334f, 0.14901961f, 1.0f);
+        c[ImGuiCol_TabSelected] = ImVec4(0.11764706f, 0.13333334f, 0.14901961f, 1.0f);
+        c[ImGuiCol_TabDimmed] = ImVec4(0.078431375f, 0.08627451f, 0.101960786f, 1.0f);
+        c[ImGuiCol_TabDimmedSelected] = ImVec4(0.1254902f, 0.27450982f, 0.57254905f, 1.0f);
+        c[ImGuiCol_PlotLines] = ImVec4(0.52156866f, 0.6f, 0.7019608f, 1.0f);
+        c[ImGuiCol_PlotLinesHovered] = ImVec4(0.039215688f, 0.98039216f, 0.98039216f, 1.0f);
+        c[ImGuiCol_PlotHistogram] = ImVec4(0.88235295f, 0.79607844f, 0.56078434f, 1.0f);
+        c[ImGuiCol_PlotHistogramHovered] = ImVec4(0.95686275f, 0.95686275f, 0.95686275f, 1.0f);
+        c[ImGuiCol_TableHeaderBg] = ImVec4(0.047058824f, 0.05490196f, 0.07058824f, 1.0f);
+        c[ImGuiCol_TableBorderStrong] = ImVec4(0.047058824f, 0.05490196f, 0.07058824f, 1.0f);
+        c[ImGuiCol_TableBorderLight] = ImVec4(0.102f, 0.110f, 0.125f, 1.0f);  // (26,28,32) 深灰细线
+        c[ImGuiCol_TableRowBg] = ImVec4(0.11764706f, 0.13333334f, 0.14901961f, 1.0f);
+        c[ImGuiCol_TableRowBgAlt] = ImVec4(0.09803922f, 0.105882354f, 0.12156863f, 1.0f);
+        c[ImGuiCol_TextSelectedBg] = ImVec4(0.9372549f, 0.9372549f, 0.9372549f, 1.0f);
+        c[ImGuiCol_DragDropTarget] = ImVec4(0.49803922f, 0.5137255f, 1.0f, 1.0f);
+        c[ImGuiCol_NavHighlight] = ImVec4(0.26666668f, 0.2901961f, 1.0f, 1.0f);
+        c[ImGuiCol_NavWindowingHighlight] = ImVec4(0.49803922f, 0.5137255f, 1.0f, 1.0f);
+        c[ImGuiCol_NavWindowingDimBg] = ImVec4(0.19607843f, 0.1764706f, 0.54509807f, 0.5019608f);
+        c[ImGuiCol_ModalWindowDimBg] = ImVec4(0.19607843f, 0.1764706f, 0.54509807f, 0.5019608f);
+    }
+    else
+    {
+        // 亮色：浅底深字，强调色与暗色主题保持一致（#3871E0）
+        const ImVec4 primary(0.2196f, 0.4431f, 0.8784f, 1.0f);
+        c[ImGuiCol_Text] = ImVec4(0.12f, 0.12f, 0.14f, 1.0f);
+        c[ImGuiCol_TextDisabled] = ImVec4(0.45f, 0.45f, 0.50f, 1.0f);
+        c[ImGuiCol_WindowBg] = ImVec4(0.95f, 0.95f, 0.97f, 0.90f);
+        c[ImGuiCol_ChildBg] = ImVec4(0.97f, 0.97f, 0.98f, 0.90f);
+        c[ImGuiCol_PopupBg] = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
+        c[ImGuiCol_Border] = ImVec4(0.80f, 0.80f, 0.82f, 1.0f);
+        c[ImGuiCol_BorderShadow] = ImVec4(0.0f, 0.0f, 0.0f, 0.0f);
+        c[ImGuiCol_FrameBg] = ImVec4(0.90f, 0.90f, 0.93f, 1.0f);
+        c[ImGuiCol_FrameBgHovered] = ImVec4(0.86f, 0.86f, 0.90f, 1.0f);
+        c[ImGuiCol_FrameBgActive] = ImVec4(0.82f, 0.82f, 0.86f, 1.0f);
+        c[ImGuiCol_TitleBg] = ImVec4(0.90f, 0.90f, 0.93f, 1.0f);
+        c[ImGuiCol_TitleBgActive] = ImVec4(0.90f, 0.90f, 0.93f, 1.0f);
+        c[ImGuiCol_TitleBgCollapsed] = ImVec4(0.95f, 0.95f, 0.97f, 1.0f);
+        c[ImGuiCol_MenuBarBg] = ImVec4(0.93f, 0.93f, 0.95f, 1.0f);
+        c[ImGuiCol_ScrollbarBg] = ImVec4(0.90f, 0.90f, 0.92f, 1.0f);
+        c[ImGuiCol_ScrollbarGrab] = ImVec4(0.75f, 0.76f, 0.78f, 1.0f);
+        c[ImGuiCol_ScrollbarGrabHovered] = ImVec4(0.65f, 0.66f, 0.69f, 1.0f);
+        c[ImGuiCol_ScrollbarGrabActive] = ImVec4(0.55f, 0.56f, 0.60f, 1.0f);
+        c[ImGuiCol_CheckMark] = primary;
+        c[ImGuiCol_SliderGrab] = primary;
+        c[ImGuiCol_SliderGrabActive] = ImVec4(0.30f, 0.55f, 0.95f, 1.0f);
+        c[ImGuiCol_Button] = ImVec4(0.0f, 0.0f, 0.0f, 0.0f);
+        c[ImGuiCol_ButtonHovered] = ImVec4(0.86f, 0.87f, 0.90f, 1.0f);
+        c[ImGuiCol_ButtonActive] = ImVec4(0.80f, 0.82f, 0.86f, 1.0f);
+        c[ImGuiCol_Header] = ImVec4(0.88f, 0.90f, 0.94f, 1.0f);
+        c[ImGuiCol_HeaderHovered] = ImVec4(0.84f, 0.86f, 0.92f, 1.0f);
+        c[ImGuiCol_HeaderActive] = ImVec4(0.80f, 0.83f, 0.90f, 1.0f);
+        c[ImGuiCol_Separator] = ImVec4(0.85f, 0.85f, 0.87f, 1.0f);
+        c[ImGuiCol_SeparatorHovered] = ImVec4(0.70f, 0.71f, 0.74f, 1.0f);
+        c[ImGuiCol_SeparatorActive] = ImVec4(0.60f, 0.61f, 0.64f, 1.0f);
+        c[ImGuiCol_ResizeGrip] = ImVec4(0.80f, 0.80f, 0.83f, 1.0f);
+        c[ImGuiCol_ResizeGripHovered] = primary;
+        c[ImGuiCol_ResizeGripActive] = primary;
+        c[ImGuiCol_Tab] = ImVec4(0.92f, 0.92f, 0.94f, 1.0f);
+        c[ImGuiCol_TabHovered] = ImVec4(0.88f, 0.89f, 0.92f, 1.0f);
+        c[ImGuiCol_TabSelected] = ImVec4(0.88f, 0.89f, 0.92f, 1.0f);
+        c[ImGuiCol_TabDimmed] = ImVec4(0.92f, 0.92f, 0.94f, 1.0f);
+        c[ImGuiCol_TabDimmedSelected] = ImVec4(0.78f, 0.84f, 0.95f, 1.0f);
+        c[ImGuiCol_PlotLines] = ImVec4(0.40f, 0.45f, 0.55f, 1.0f);
+        c[ImGuiCol_PlotLinesHovered] = primary;
+        c[ImGuiCol_PlotHistogram] = ImVec4(0.63f, 0.55f, 0.35f, 1.0f);
+        c[ImGuiCol_PlotHistogramHovered] = ImVec4(0.40f, 0.40f, 0.40f, 1.0f);
+        c[ImGuiCol_TableHeaderBg] = ImVec4(0.90f, 0.90f, 0.93f, 1.0f);
+        c[ImGuiCol_TableBorderStrong] = ImVec4(0.80f, 0.80f, 0.82f, 1.0f);
+        c[ImGuiCol_TableBorderLight] = ImVec4(0.87f, 0.87f, 0.89f, 1.0f);
+        c[ImGuiCol_TableRowBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.0f);
+        c[ImGuiCol_TableRowBgAlt] = ImVec4(0.96f, 0.96f, 0.97f, 1.0f);
+        c[ImGuiCol_TextSelectedBg] = ImVec4(0.2196f, 0.4431f, 0.8784f, 0.30f);
+        c[ImGuiCol_DragDropTarget] = primary;
+        c[ImGuiCol_NavHighlight] = primary;
+        c[ImGuiCol_NavWindowingHighlight] = ImVec4(0.50f, 0.50f, 0.50f, 0.70f);
+        c[ImGuiCol_NavWindowingDimBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.20f);
+        c[ImGuiCol_ModalWindowDimBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.20f);
+    }
 }
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);

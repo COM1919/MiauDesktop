@@ -133,7 +133,7 @@ protected:
         }
         // 停止：进度为 0
 
-        GuiBase::GuiThemeTokens tokens = GuiBase::Theme::Dark();
+        GuiBase::GuiThemeTokens tokens = GuiBase::Theme::Current();
         GuiBase::GuiColor textColor = tokens.text;                    // 白色
         GuiBase::GuiColor subColor(0.55f, 0.55f, 0.60f, 1.0f);       // 次要文字
         GuiBase::GuiColor accentColor(0.98f, 0.62f, 0.15f, 1.0f);    // 暖色强调（歌词）

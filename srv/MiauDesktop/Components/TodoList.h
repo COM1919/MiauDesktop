@@ -108,7 +108,7 @@ protected:
                 DeserializeItems(reloadJson);
         }
 
-        const GuiBase::GuiThemeTokens tokens = GuiBase::Theme::Dark();
+        const GuiBase::GuiThemeTokens tokens = GuiBase::Theme::Current();
         const float rowHeight = m_compact ? 32.0f : 40.0f;
         const float inputHeight = tokens.control.field;   // 35
         const float footerHeight = 22.0f;
@@ -136,6 +136,7 @@ protected:
         if (listHeight > 24.0f)
         {
             ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
+            ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
             if (ImGui::BeginChild("##todo_list", ImVec2(ImGui::GetContentRegionAvail().x, listHeight),
                                   ImGuiChildFlags_None))
             {
@@ -149,6 +150,7 @@ protected:
                 }
             }
             ImGui::EndChild();
+            ImGui::PopStyleColor();
             ImGui::PopStyleVar();
         }
 

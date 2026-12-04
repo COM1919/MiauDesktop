@@ -161,6 +161,9 @@
     <ClCompile Include="GuiBase\GuiContainer.cpp" />
     <ClCompile Include="GuiBase\GuiControls.cpp" />
     <ClCompile Include="GuiBase\GuiElement.cpp" />
+    <ClCompile Include="GuiBase\GuiGlass.cpp" />
+    <ClCompile Include="GuiBase\third_party\liquidDX11\glass.cpp" />
+    <ClCompile Include="GuiBase\third_party\liquidDX11\backdrop.cpp" />
     <ClCompile Include="GuiBase\GuiInput.cpp" />
     <ClCompile Include="GuiBase\GuiNavigation.cpp" />
     <ClCompile Include="GuiBase\GuiOverlay.cpp" />
@@ -210,6 +213,11 @@
     <ClInclude Include="Config\Config.h" />
     <ClInclude Include="Framework.h" />
     <ClInclude Include="GuiBase\GuiBase.h" />
+    <ClInclude Include="GuiBase\GuiGlass.h" />
+    <ClInclude Include="GuiBase\third_party\liquidDX11\glass.h" />
+    <ClInclude Include="GuiBase\third_party\liquidDX11\backdrop.h" />
+    <ClInclude Include="GuiBase\third_party\liquidDX11\shaders.h" />
+    <ClInclude Include="GuiBase\third_party\liquidDX11\spring.h" />
     <ClInclude Include="ImGui\Icons\fa.h" />
     <ClInclude Include="ImGui\Icons\IconsFontAwesome6.h" />
     <ClInclude Include="ImGui\ImAnim\im_anim.h" />

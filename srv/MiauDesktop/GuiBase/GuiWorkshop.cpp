@@ -173,7 +173,7 @@ namespace GuiBase
             return false;
         }
 
-        const GuiThemeTokens tokens = Theme::Dark(); // 每帧仅取一次令牌
+        const GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
         const ImVec2 pos = ImGui::GetCursorScreenPos();
 
         ImGui::PushID(label != nullptr ? label : "##gui_heart_switch");
@@ -238,7 +238,7 @@ namespace GuiBase
     // =========================================================================
     bool GuiNeumorphicButton(const char* label, const ImVec2& size)
     {
-        const GuiThemeTokens tokens = Theme::Dark(); // 每帧仅取一次令牌
+        const GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
         const float width = (size.x > 0.0f) ? size.x : 160.0f;
         const float height = (size.y > 0.0f) ? size.y : 44.0f;
         const float radius = tokens.radius.elevated;
@@ -356,7 +356,7 @@ namespace GuiBase
             return false;
         }
 
-        const GuiThemeTokens tokens = Theme::Dark(); // 每帧仅取一次令牌
+        const GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
         constexpr float kMaxTilt = 0.22f;   // 最大倾斜角（弧度）
         constexpr float kPerspective = 640.0f;
         constexpr float kHoverScale = 1.012f;
@@ -508,7 +508,7 @@ namespace GuiBase
             return false;
         }
 
-        const GuiThemeTokens tokens = Theme::Dark(); // 每帧仅取一次令牌
+        const GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
 
         const ImVec2 pos = ImGui::GetCursorScreenPos();
         const ImVec2 maxPos(pos.x + size.x, pos.y + size.y);
