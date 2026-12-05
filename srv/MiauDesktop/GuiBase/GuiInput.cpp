@@ -111,6 +111,21 @@ namespace GuiBase
 
         // 渲染一行颜色通道滑块：左标签 + 中间轨道 + 右数值
         // 返回 true 表示该通道的值发生了变化
+        // 输入框最大长度：在输入文本回调里截断，避免先写入再 resize 导致光标越界
+        int TrimInputCallback(ImGuiInputTextCallbackData* data)
+        {
+            const int limit = static_cast<int>(reinterpret_cast<std::intptr_t>(data->UserData));
+            if (limit > 0 && data->BufTextLen > limit)
+            {
+                data->Buf[limit] = '\0';
+                data->BufTextLen = limit;
+                data->CursorPos = std::min(data->CursorPos, limit);
+                data->SelectionStart = std::min(data->SelectionStart, limit);
+                data->SelectionEnd = std::min(data->SelectionEnd, limit);
+            }
+            return 0;
+        }
+
         bool ChannelSliderRow(const char* rowLabel, const char* channelLabel, float* value,
                               const GuiColor& fillColor, const GuiThemeTokens& tokens)
         {
@@ -422,6 +437,16 @@ namespace GuiBase
 
             ImGui::PopStyleColor(2);
             ImGui::PopStyleVar(4);
+        }
+
+
+        if (!desiredOpen && !options.disabled && ImGui::IsPopupOpen("##dropdown_popup"))
+        {
+            if (ImGui::BeginPopup("##dropdown_popup"))
+            {
+                ImGui::CloseCurrentPopup();
+                ImGui::EndPopup();
+            }
         }
 
         ImGui::PopID();
@@ -780,6 +805,16 @@ namespace GuiBase
         {
             options.onChange(color);
         }
+
+        if (!desiredOpen && ImGui::IsPopupOpen("##color_popup"))
+        {
+            if (ImGui::BeginPopup("##color_popup"))
+            {
+                ImGui::CloseCurrentPopup();
+                ImGui::EndPopup();
+            }
+        }
+
         ImGui::PopID();
         return changed;
     }
@@ -1109,6 +1144,16 @@ namespace GuiBase
             ImGui::PopStyleVar(4);
         }
 
+
+        if (!desiredOpen && ImGui::IsPopupOpen("##date_popup"))
+        {
+            if (ImGui::BeginPopup("##date_popup"))
+            {
+                ImGui::CloseCurrentPopup();
+                ImGui::EndPopup();
+            }
+        }
+
         ImGui::PopID();
         return changed;
     }
@@ -1235,17 +1280,27 @@ namespace GuiBase
             flags |= ImGuiInputTextFlags_NoHorizontalScroll;
         }
 
+        if (options.maxLength > 0)
+        {
+            flags |= ImGuiInputTextFlags_CallbackAlways;
+        }
+        void* userData = reinterpret_cast<void*>(static_cast<std::intptr_t>(options.maxLength));
+        ImGuiInputTextCallback callback =
+            (options.maxLength > 0) ? TrimInputCallback : nullptr;
+
         bool edited = false;
         bool submitted = false;
         if (options.multiline)
         {
             edited = ImGui::InputTextMultiline("##input_multiline", value,
-                                               ImVec2(width - inset * 2.0f, height - inset), flags);
+                                               ImVec2(width - inset * 2.0f, height - inset),
+                                               flags, callback, userData);
         }
         else
         {
             submitted = ImGui::InputText("##input_single", value,
-                                         flags | ImGuiInputTextFlags_EnterReturnsTrue);
+                                         flags | ImGuiInputTextFlags_EnterReturnsTrue,
+                                         callback, userData);
             edited = submitted || ImGui::IsItemEdited();
         }
 

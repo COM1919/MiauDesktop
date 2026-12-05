@@ -7,9 +7,80 @@
 
 #include <algorithm>
 #include <string>
+#include <unordered_map>
 
 namespace GuiBase
 {
+    namespace
+    {
+        // =========================================================================
+        // Toast 多实例状态：按文本 key 区分，支持多个 Toast 同时存在并上下堆叠
+        // =========================================================================
+        struct GuiToastRuntime
+        {
+            std::string message;
+            std::string title;
+            std::string icon;
+            double startTime = 0.0;
+            bool active = false;
+            bool autoDismissFired = false;
+            float boxHeight = 0.0f;
+            int lastFrame = 0;
+        };
+
+        std::unordered_map<ImGuiID, GuiToastRuntime>& ToastRuntimes()
+        {
+            static auto* runtimes = new std::unordered_map<ImGuiID, GuiToastRuntime>();
+            return *runtimes;
+        }
+
+        GuiToastRuntime& GetToastRuntime(ImGuiID key)
+        {
+            auto& runtimes = ToastRuntimes();
+            const int frame = ImGui::GetFrameCount();
+            static int lastCleanupFrame = 0;
+            if (frame - lastCleanupFrame > 600)
+            {
+                for (auto it = runtimes.begin(); it != runtimes.end();)
+                {
+                    if (frame - it->second.lastFrame > 600)
+                    {
+                        it = runtimes.erase(it);
+                    }
+                    else
+                    {
+                        ++it;
+                    }
+                }
+                lastCleanupFrame = frame;
+            }
+            GuiToastRuntime& runtime = runtimes[key];
+            runtime.lastFrame = frame;
+            return runtime;
+        }
+
+        // 更早出现的 Toast 占据上方，当前 Toast 下移，避免多个 Toast 完全重叠
+        float ToastStackOffset(const GuiToastRuntime& self, ImGuiID selfKey)
+        {
+            float offset = 0.0f;
+            for (const auto& entry : ToastRuntimes())
+            {
+                const GuiToastRuntime& other = entry.second;
+                if (!other.active || entry.first == selfKey)
+                {
+                    continue;
+                }
+                if (other.startTime < self.startTime ||
+                    (other.startTime == self.startTime && entry.first < selfKey))
+                {
+                    const float height = (other.boxHeight > 0.0f) ? other.boxHeight : 44.0f;
+                    offset += height + 8.0f;
+                }
+            }
+            return offset;
+        }
+    }
+
     // 悬浮提示：在当前鼠标位置（或指定位置）附近绘制一个小浮层
     // EUI 视觉：surface 混黑背景 + 圆角 + 边框 + 软阴影 + 提示文字
     // 通过 ForegroundDrawList 绘制，确保浮层置顶
@@ -343,31 +414,30 @@ namespace GuiBase
             return;
         }
 
-        // 静态状态：当前消息与其开始时间
-        struct ToastState
-        {
-            std::string message;
-            double startTime = 0.0;
-            bool active = false;
-        };
-        static ToastState s_state;
+        // 按文本区分状态：不同 Toast 可同时存在并堆叠
+        const ImGuiID key = ImGui::GetID(text) ^ 0x51ED2707u;
+        GuiToastRuntime& state = GetToastRuntime(key);
 
         const double now = ImGui::GetTime();
-        double elapsed = s_state.active ? now - s_state.startTime : 0.0;
+        double elapsed = state.active ? now - state.startTime : 0.0;
 
-        // 无活动消息或消息发生变化：记录新消息并开始计时
-        if (!s_state.active || s_state.message != text)
+        if (!state.active || state.message != text)
         {
-            s_state.message = text;
-            s_state.startTime = now;
-            s_state.active = true;
+            state.message = text;
+            state.title.clear();
+            state.icon.clear();
+            state.startTime = now;
+            state.active = true;
+            state.autoDismissFired = false;
+            state.boxHeight = 0.0f;
             elapsed = 0.0;
         }
 
         // 超过时长：停止绘制
         if (elapsed >= static_cast<double>(duration))
         {
-            s_state.active = false;
+            state.active = false;
+            state.boxHeight = 0.0f;
             return;
         }
 
@@ -382,13 +452,14 @@ namespace GuiBase
         const float paddingY = 14.0f;
         const float maxWidth = std::min(360.0f, io.DisplaySize.x - tokens.spacing.section * 2.0f);
         const float wrapWidth = std::max(0.0f, maxWidth - paddingX * 2.0f);
-        ImVec2 textSize = font->CalcTextSizeA(fontSize, FLT_MAX, wrapWidth, s_state.message.c_str());
+        ImVec2 textSize = font->CalcTextSizeA(fontSize, FLT_MAX, wrapWidth, state.message.c_str());
         ImVec2 boxSize(std::min(maxWidth, textSize.x + paddingX * 2.0f),
                        textSize.y + paddingY * 2.0f);
 
         // 位置：屏幕右下角（EUI toast 定位）
+        const float stackOffset = ToastStackOffset(state, key);
         ImVec2 pos(io.DisplaySize.x - boxSize.x - tokens.spacing.section,
-                   io.DisplaySize.y - boxSize.y - tokens.spacing.section);
+                   io.DisplaySize.y - boxSize.y - tokens.spacing.section - stackOffset);
 
         // 淡入淡出：进入 0.16 秒渐显，结束前 0.24 秒渐隐
         float alpha = 1.0f;
@@ -422,7 +493,8 @@ namespace GuiBase
         // 文字垂直居中，超宽自动换行
         ImVec2 textPos = pos + ImVec2(paddingX, (boxSize.y - textSize.y) * 0.5f);
         drawList->AddText(font, fontSize, textPos, textColor.ToImU32(),
-                          s_state.message.c_str(), nullptr, wrapWidth);
+                          state.message.c_str(), nullptr, wrapWidth);
+        state.boxHeight = boxSize.y;
     }
 
     // =========================================================================
@@ -437,41 +509,35 @@ namespace GuiBase
             return;
         }
 
-        // 变体专用的静态状态（与 GuiToast 互不干扰）
-        struct ToastVariantState
-        {
-            std::string message;
-            std::string title;
-            std::string icon;
-            double startTime = 0.0;
-            bool active = false;
-            bool autoDismissFired = false;
-        };
-        static ToastVariantState s_variant;
-
+        const ImGuiID key = ImGui::GetID(text) ^ 0x6A09E667u;
+        GuiToastRuntime& state = GetToastRuntime(key);
         const double now = ImGui::GetTime();
-        if (!s_variant.active || s_variant.message != text)
+        const std::string title = (options.title != nullptr) ? options.title : "";
+        const std::string icon = (options.icon != nullptr) ? options.icon : "";
+        if (!state.active || state.message != text || state.title != title || state.icon != icon)
         {
-            s_variant.message = text;
-            s_variant.title = (options.title != nullptr) ? options.title : "";
-            s_variant.icon = (options.icon != nullptr) ? options.icon : "";
-            s_variant.startTime = now;
-            s_variant.active = true;
-            s_variant.autoDismissFired = false;
+            state.message = text;
+            state.title = title;
+            state.icon = icon;
+            state.startTime = now;
+            state.active = true;
+            state.autoDismissFired = false;
+            state.boxHeight = 0.0f;
         }
 
-        const double elapsed = now - s_variant.startTime;
+        const double elapsed = now - state.startTime;
         if (elapsed >= static_cast<double>(duration))
         {
-            if (!s_variant.autoDismissFired)
+            if (!state.autoDismissFired)
             {
-                s_variant.autoDismissFired = true;
+                state.autoDismissFired = true;
                 if (options.onAutoDismiss)
                 {
                     options.onAutoDismiss();
                 }
             }
-            s_variant.active = false;
+            state.active = false;
+            state.boxHeight = 0.0f;
             return;
         }
 
@@ -490,8 +556,8 @@ namespace GuiBase
         const float paddingY = 14.0f;
         const float closeSize = 18.0f;
         const float iconSize = tokens.typography.heading;
-        const bool hasIcon = !s_variant.icon.empty();
-        const bool hasTitle = !s_variant.title.empty();
+        const bool hasIcon = !state.icon.empty();
+        const bool hasTitle = !state.title.empty();
 
         const ImVec2 screen = (options.screen.x > 0.0f && options.screen.y > 0.0f)
                                   ? options.screen : io.DisplaySize;
@@ -501,16 +567,17 @@ namespace GuiBase
         const float reservedWidth = paddingX * 2.0f + closeSize + 8.0f + (hasIcon ? (iconSize + 10.0f) : 0.0f);
         const float wrapWidth = std::max(60.0f, maxWidth - reservedWidth);
 
-        const ImVec2 textExtent = font->CalcTextSizeA(fontSize, FLT_MAX, wrapWidth, s_variant.message.c_str());
+        const ImVec2 textExtent = font->CalcTextSizeA(fontSize, FLT_MAX, wrapWidth, state.message.c_str());
         const ImVec2 titleExtent = hasTitle
-                                       ? font->CalcTextSizeA(titleSize, FLT_MAX, wrapWidth, s_variant.title.c_str())
+                                       ? font->CalcTextSizeA(titleSize, FLT_MAX, wrapWidth, state.title.c_str())
                                        : ImVec2(0.0f, 0.0f);
         const float textWidth = std::max(textExtent.x, titleExtent.x);
         const float textHeight = textExtent.y + (hasTitle ? (titleExtent.y + tokens.spacing.tiny) : 0.0f);
 
         const ImVec2 boxSize(std::min(maxWidth, textWidth + reservedWidth),
                              std::max(options.height, textHeight + paddingY * 2.0f));
-        const ImVec2 pos(screen.x - boxSize.x - margin, screen.y - boxSize.y - margin);
+        const float stackOffset = ToastStackOffset(state, key);
+        const ImVec2 pos(screen.x - boxSize.x - margin, screen.y - boxSize.y - margin - stackOffset);
 
         // 淡入淡出
         float alpha = 1.0f;
@@ -542,10 +609,10 @@ namespace GuiBase
         const float contentTop = pos.y + paddingY;
         if (hasIcon)
         {
-            const ImVec2 iconExtent = font->CalcTextSizeA(iconSize, FLT_MAX, 0.0f, s_variant.icon.c_str());
+            const ImVec2 iconExtent = font->CalcTextSizeA(iconSize, FLT_MAX, 0.0f, state.icon.c_str());
             drawList->AddText(font, iconSize,
                               ImVec2(contentX, contentTop + (textHeight - iconExtent.y) * 0.5f),
-                              WithAlpha(tokens.primary, alpha).ToImU32(), s_variant.icon.c_str());
+                              WithAlpha(tokens.primary, alpha).ToImU32(), state.icon.c_str());
             contentX += iconSize + 10.0f;
         }
 
@@ -554,12 +621,12 @@ namespace GuiBase
         if (hasTitle)
         {
             drawList->AddText(font, titleSize, ImVec2(contentX, textY),
-                              WithAlpha(tokens.text, alpha).ToImU32(), s_variant.title.c_str());
+                              WithAlpha(tokens.text, alpha).ToImU32(), state.title.c_str());
             textY += titleExtent.y + tokens.spacing.tiny;
         }
         drawList->AddText(font, fontSize, ImVec2(contentX, textY),
                           WithAlpha(tokens.text, 0.86f * alpha).ToImU32(),
-                          s_variant.message.c_str(), nullptr, wrapWidth);
+                          state.message.c_str(), nullptr, wrapWidth);
 
         // 关闭按钮：手动命中（不推进布局）
         const ImVec2 closeMin(pos.x + boxSize.x - closeSize - 8.0f, pos.y + 8.0f);
@@ -580,11 +647,18 @@ namespace GuiBase
 
         if (closeHovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
         {
-            s_variant.active = false;
+            state.active = false;
+            state.boxHeight = 0.0f;
             if (options.onDismiss)
             {
                 options.onDismiss();
             }
+            return;
+        }
+
+        if (state.active)
+        {
+            state.boxHeight = boxSize.y;
         }
     }
 

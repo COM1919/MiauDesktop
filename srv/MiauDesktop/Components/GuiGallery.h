@@ -431,6 +431,7 @@ protected:
         {
             GuiBase::GuiCardOptions cardOptions;
             cardOptions.padding = 16.0f;
+            cardOptions.estimatedHeight = 92.0f;
             GuiBase::BeginGuiCard("##gallery_advanced_card", ImVec2(fullWidth, 0.0f), cardOptions);
             ImGui::Text("GuiCard 容器（内容高度自适应）");
             ImGui::TextDisabled("软阴影 + 圆角 + 内边距 + 尺寸 / 透明度过渡");

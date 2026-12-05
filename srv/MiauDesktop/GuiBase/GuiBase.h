@@ -82,35 +82,58 @@ namespace GuiBase
     inline void Unindent(float amount = kGapLarge) { ImGui::Unindent(amount); }
 
     // ---- CSS: width: 100% / height: 100% ----
-    inline void FillWidth() { ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x); }
+    inline void FillWidth()
+    {
+        const float right = std::min(ImGui::GetWindowPos().x + ImGui::GetContentRegionMax().x,
+                                     ImGui::GetWindowDrawList()->GetClipRectMax().x);
+        ImGui::SetNextItemWidth(std::max(0.0f, right - ImGui::GetCursorScreenPos().x));
+    }
     inline void SetItemWidth(float width) { ImGui::SetNextItemWidth(width); }
     inline void FillHeight() { ImGui::Dummy(ImVec2(0.0f, ImGui::GetContentRegionAvail().y)); }
     inline float ContentWidth() { return ImGui::GetContentRegionAvail().x; }
     inline float ContentHeight() { return ImGui::GetContentRegionAvail().y; }
 
     // ---- CSS: align-self / margin-left: auto ----
+    // 当前内容区与裁剪区交集的右 / 下边界（屏幕坐标）。
+    // Card / Child 会 PushClipRect，取交集才能让对齐不越出容器内边距。
+    inline float LayoutContentRight()
+    {
+        const float contentRight = ImGui::GetWindowPos().x + ImGui::GetContentRegionMax().x;
+        const float clipRight = ImGui::GetWindowDrawList()->GetClipRectMax().x;
+        return std::min(contentRight, clipRight);
+    }
+    inline float LayoutContentBottom()
+    {
+        const float contentBottom = ImGui::GetWindowPos().y + ImGui::GetContentRegionMax().y;
+        const float clipBottom = ImGui::GetWindowDrawList()->GetClipRectMax().y;
+        return std::min(contentBottom, clipBottom);
+    }
+
     inline void AlignRight(float itemWidth)
     {
-        const float avail = ImGui::GetContentRegionAvail().x;
-        if (avail > itemWidth)
+        const ImVec2 cursor = ImGui::GetCursorScreenPos();
+        const float target = LayoutContentRight() - itemWidth;
+        if (target > cursor.x)
         {
-            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + avail - itemWidth);
+            ImGui::SetCursorScreenPos(ImVec2(target, cursor.y));
         }
     }
     inline void AlignCenter(float itemWidth)
     {
-        const float avail = ImGui::GetContentRegionAvail().x;
+        const ImVec2 cursor = ImGui::GetCursorScreenPos();
+        const float avail = LayoutContentRight() - cursor.x;
         if (avail > itemWidth)
         {
-            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (avail - itemWidth) * 0.5f);
+            ImGui::SetCursorScreenPos(ImVec2(cursor.x + (avail - itemWidth) * 0.5f, cursor.y));
         }
     }
     inline void AlignBottom(float itemHeight)
     {
-        const float avail = ImGui::GetContentRegionAvail().y;
-        if (avail > itemHeight)
+        const ImVec2 cursor = ImGui::GetCursorScreenPos();
+        const float target = LayoutContentBottom() - itemHeight;
+        if (target > cursor.y)
         {
-            ImGui::SetCursorPosY(ImGui::GetCursorPosY() + avail - itemHeight);
+            ImGui::SetCursorScreenPos(ImVec2(cursor.x, target));
         }
     }
 
@@ -1401,6 +1424,7 @@ namespace GuiBase
         bool shadow = true;
         float opacity = 1.0f;
         bool wrapContentHeight = false;          // true 时忽略 size.y，按内容高度
+        float estimatedHeight = 0.0f;            // 自适应高度首帧的占位高度（0 = 自动估计）
         bool clipContent = true;
         GuiTransition transition = GuiTransition::Make(0.18f, GuiEase::OutCubic);
     };

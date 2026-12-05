@@ -226,7 +226,11 @@ int RenderGui(HINSTANCE hInstance)
     g_compManager.AddComponent(std::make_unique<Components::DebugDemo>());
 #endif // MD_DEBUG
 
-    // 组件注册完毕后再加载各自配置（配置文件在组件注册前已读入内存）
+    // 组件注册完毕后再加载各自配置
+    // 注意：配置文件在窗口创建之前已经读入过一次，但那时组件的配置项还没注册，
+    //       文件里的组件配置（开关 / 位置 / 尺寸 / 待办条目等）会被忽略。
+    //       这里在组件配置项注册完成后重新读一次文件，让这些配置真正生效。
+    Config::Instance().LoadConfig();
     g_compManager.LoadAllConfigs();
 
     // 启动设置服务（命名管道），供独立的 WinUI3 设置程序（MiauSettings.exe）读写设置

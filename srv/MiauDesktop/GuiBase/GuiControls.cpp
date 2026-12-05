@@ -158,7 +158,7 @@ namespace GuiBase
                 }
             }
 
-            if (ImGui::IsItemDeactivated())
+            if (!disabled && ImGui::IsItemDeactivated())
             {
                 changed = true;
             }

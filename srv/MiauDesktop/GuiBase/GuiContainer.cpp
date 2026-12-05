@@ -21,7 +21,7 @@ namespace GuiBase
         // hover 高亮的指数平滑速度
         constexpr float kSmoothSpeed = 18.0f;
         // 面板容器嵌套上限（固定长度静态栈，零堆分配）
-        constexpr int kPanelMaxDepth = 8;
+        constexpr int kPanelMaxDepth = 32;
         // 抽屉滑入阴影：sidebar.h:79 的模糊 34 / 水平偏移 -10
         constexpr float kSidebarShadowBlur = 34.0f;
         constexpr float kSidebarShadowOffsetX = -10.0f;
@@ -67,6 +67,7 @@ namespace GuiBase
         PanelState g_panelStack[kPanelMaxDepth];
         int g_panelDepth = 0;
         int g_panelOrphanEnds = 0; // Begin 被提前拒绝时的 End 计数（上限保护）
+        int g_panelOrphanClipEnds = 0; // 嵌套超限时已 Push 的裁剪区，End 需要成对 Pop
 
         // Card 容器嵌套状态（与 Panel 分离，支持内容高度测量与过渡动画）
         struct GuiCardRuntime
@@ -80,10 +81,11 @@ namespace GuiBase
             ImGuiID id = 0;
         };
 
-        constexpr int kCardMaxDepth = 16;
+        constexpr int kCardMaxDepth = 32;
         GuiCardRuntime g_cardStack[kCardMaxDepth];
         int g_cardDepth = 0;
         int g_cardOrphanEnds = 0;
+        int g_cardOrphanClipEnds = 0;
 
         // 抽屉滑入进度（每个抽屉一份动画状态）
         std::map<ImGuiID, GuiAnimatedValue<float>> g_sidebarProgress;
@@ -512,7 +514,10 @@ namespace GuiBase
         {
             // 首帧还没有测量值：用 padding 高度占位，EndGuiCard 写入测量结果
             float* measured = storage->GetFloatRef(id ^ 0x1A2B3C4Du, 0.0f);
-            targetHeight = (*measured > 0.0f) ? *measured : std::max(1.0f, padding * 2.0f + 1.0f);
+            const float firstFrameHeight = (options.estimatedHeight > 0.0f)
+                                               ? options.estimatedHeight
+                                               : (padding * 2.0f + ImGui::GetTextLineHeight() * 3.0f);
+            targetHeight = (*measured > 0.0f) ? *measured : std::max(1.0f, firstFrameHeight);
         }
         targetHeight = std::max(1.0f, targetHeight);
 
@@ -540,6 +545,8 @@ namespace GuiBase
         }
 
         GuiCardStyle style(tokens);
+        // 默认背景向窗口背景靠拢，避免暗色主题下 surface 的蓝调过于突出
+        style.backgroundColor = MixColor(tokens.surface, tokens.background, 0.35f);
         style.padding = padding;
         style.radius = (options.radius >= 0.0f) ? options.radius : tokens.radius.section;
         if (options.color.a > 0.0f)
@@ -591,6 +598,10 @@ namespace GuiBase
         else
         {
             ++g_cardOrphanEnds;
+            if (shouldClip)
+            {
+                ++g_cardOrphanClipEnds;
+            }
         }
 
         return hasContent;
@@ -603,6 +614,11 @@ namespace GuiBase
             if (g_cardOrphanEnds > 0 && g_cardOrphanEnds <= 64)
             {
                 --g_cardOrphanEnds;
+                if (g_cardOrphanClipEnds > 0)
+                {
+                    --g_cardOrphanClipEnds;
+                    ImGui::PopClipRect();
+                }
                 ImGui::PopID();
             }
             return;
@@ -675,6 +691,10 @@ namespace GuiBase
         else
         {
             ++g_panelOrphanEnds;
+            if (hasContent)
+            {
+                ++g_panelOrphanClipEnds;
+            }
         }
 
         return hasContent;
@@ -687,6 +707,11 @@ namespace GuiBase
             if (g_panelOrphanEnds > 0 && g_panelOrphanEnds <= 64)
             {
                 --g_panelOrphanEnds;
+                if (g_panelOrphanClipEnds > 0)
+                {
+                    --g_panelOrphanClipEnds;
+                    ImGui::PopClipRect();
+                }
                 ImGui::PopID();
             }
             return;

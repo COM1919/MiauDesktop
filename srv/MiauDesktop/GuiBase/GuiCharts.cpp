@@ -609,6 +609,7 @@ namespace GuiBase
         {
             std::vector<float> values;
             bool initialized = false;
+            int lastFrame = 0;
         };
 
         std::unordered_map<ImGuiID, GuiChartAnimState>& ChartAnimStates()
@@ -618,11 +619,35 @@ namespace GuiBase
             return *states;
         }
 
+        GuiChartAnimState& GetChartAnimState(ImGuiID id)
+        {
+            auto& states = ChartAnimStates();
+            const int frame = ImGui::GetFrameCount();
+            static int lastCleanupFrame = 0;
+            if (frame - lastCleanupFrame > 600)
+            {
+                for (auto it = states.begin(); it != states.end();)
+                {
+                    if (frame - it->second.lastFrame > 600)
+                    {
+                        it = states.erase(it);
+                    }
+                    else
+                    {
+                        ++it;
+                    }
+                }
+                lastCleanupFrame = frame;
+            }
+            return states[id];
+        }
+
         // 图表值过渡：首帧直接采用目标值，后续按 GuiTransition 平滑
         const std::vector<float>& AnimateChartValues(ImGuiID id, const float* values, int count,
                                                      bool animate, const GuiTransition& transition)
         {
-            GuiChartAnimState& state = ChartAnimStates()[id];
+            GuiChartAnimState& state = GetChartAnimState(id);
+            state.lastFrame = ImGui::GetFrameCount();
             if (!state.initialized || static_cast<int>(state.values.size()) != count)
             {
                 state.values.assign(values, values + count);
@@ -878,7 +903,14 @@ namespace GuiBase
         {
             reserved += 22.0f;
         }
-        const float diameter = std::max(40.0f, std::min(width, height - reserved));
+        const float available = height - reserved;
+        if (available <= 16.0f)
+        {
+            ImGui::Dummy(ImVec2(width, height));
+            ImGui::PopID();
+            return;
+        }
+        const float diameter = std::max(8.0f, std::min(width, available));
         const float radius = diameter * 0.5f;
         const ImVec2 center(pos.x + width * 0.5f, pos.y + radius + 6.0f);
 

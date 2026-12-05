@@ -28,7 +28,7 @@ namespace GuiBase
         // 滚轮单格步进：scrollview.h:83 的 metrics.spacing.overlay
         constexpr float kWheelStep = 48.0f;
         // 滚动视图嵌套上限：固定长度静态栈，避免每帧堆分配
-        constexpr int kScrollViewMaxDepth = 8;
+        constexpr int kScrollViewMaxDepth = 32;
         // 布局缓存失效判定的浮点容差
         constexpr float kLayoutEpsilon = 0.01f;
 
@@ -489,14 +489,17 @@ namespace GuiBase
 
     void EndGuiScrollView()
     {
+        // 嵌套超限的 Begin 没有压栈，但仍创建了 Child / StyleVar；
+        // 必须在处理正常栈顶之前先收尾，否则会弹错外层状态。
+        if (g_scrollViewOrphanEnds > 0 && g_scrollViewOrphanEnds <= 64)
+        {
+            --g_scrollViewOrphanEnds;
+            ImGui::EndChild();
+            ImGui::PopStyleVar(3);
+            return;
+        }
         if (g_scrollViewDepth <= 0)
         {
-            if (g_scrollViewOrphanEnds > 0 && g_scrollViewOrphanEnds <= 64)
-            {
-                --g_scrollViewOrphanEnds;
-                ImGui::EndChild();
-                ImGui::PopStyleVar(3);
-            }
             return;
         }
 

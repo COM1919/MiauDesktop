@@ -26,8 +26,8 @@ namespace GuiBase
         // 文本行：绘制区间 [begin, end) 与该区间累积出的像素宽度
         struct GuiTextLine
         {
-            const char* begin = nullptr;
-            const char* end = nullptr;
+            std::size_t begin = 0;   // 相对文本起点的字节偏移
+            std::size_t end = 0;
             float width = 0.0f;
         };
 
@@ -95,13 +95,16 @@ namespace GuiBase
                                          : 1.0f;
 
             // 记录一行：行数达到上限后丢弃后续行（上限仅用于防极端输入）
-            auto emitLine = [&layout](const char* begin, const char* end, float width)
+            auto emitLine = [&layout, text](const char* begin, const char* end, float width)
             {
                 if (static_cast<int>(layout.lines.size()) >= kMaxTextLines)
                 {
                     return;
                 }
-                layout.lines.push_back(GuiTextLine{ begin, end, width });
+                layout.lines.push_back(GuiTextLine{
+                    static_cast<std::size_t>(begin - text),
+                    static_cast<std::size_t>(end - text),
+                    width });
                 layout.blockWidth = std::max(layout.blockWidth, width);
             };
 
@@ -224,13 +227,11 @@ namespace GuiBase
         // =========================================================================
         struct GuiTextCacheEntry
         {
-            const char* text = nullptr;
             std::size_t length = 0;
             ImFont* font = nullptr;
             float fontSize = 0.0f;
             float wrapWidth = 0.0f;
             float lineHeight = 0.0f;
-            std::uint64_t signature = 0;
             std::vector<GuiTextLine> lines;
             float blockWidth = 0.0f;
             int lastFrame = 0;
@@ -265,40 +266,27 @@ namespace GuiBase
             return caches[id];
         }
 
-        // 内容签名：短文本全量、长文本首尾 + 四分之一处采样，避免每帧全量比较
-        std::uint64_t TextSignature(const char* text, std::size_t length)
+        // 内容签名 + 长度：单次遍历，避免 strlen + hash 两次扫描
+        std::uint64_t TextSignatureAndLength(const char* text, std::size_t& length)
         {
-            std::uint64_t hash = 1469598103934665603ull ^
-                                 (static_cast<std::uint64_t>(length) * 1099511628211ull);
-            const std::size_t sample = 16;
-            auto mix = [&hash](const char* data, std::size_t count)
+            std::uint64_t hash = 1469598103934665603ull;
+            std::size_t count = 0;
+            for (const char* cursor = text; *cursor != '\0'; ++cursor)
             {
-                for (std::size_t index = 0; index < count; ++index)
-                {
-                    hash ^= static_cast<unsigned char>(data[index]);
-                    hash *= 1099511628211ull;
-                }
-            };
-            if (length <= sample * 2)
-            {
-                mix(text, length);
+                hash ^= static_cast<unsigned char>(*cursor);
+                hash *= 1099511628211ull;
+                ++count;
             }
-            else
-            {
-                mix(text, sample);
-                mix(text + length / 4, sample);
-                mix(text + length / 2, sample);
-                mix(text + (length * 3) / 4, sample);
-                mix(text + length - sample, sample);
-            }
+            length = count;
+            hash ^= static_cast<std::uint64_t>(count) * 1099511628211ull;
             return hash;
         }
 
-        // 无 label 的缓存键：文本指针 + 长度 + 字体 + 字号 / 宽度 / 行高
-        std::uint64_t MixTextCacheKey(const char* text, std::size_t length, ImFont* font,
+        // 缓存键：内容 hash + 长度 + 字体 + 字号 / 宽度 / 行高
+        std::uint64_t MixTextCacheKey(std::uint64_t contentHash, std::size_t length, ImFont* font,
                                       float fontSize, float wrapWidth, float lineHeight)
         {
-            std::uint64_t hash = static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(text));
+            std::uint64_t hash = contentHash;
             auto mix = [&hash](std::uint64_t value)
             {
                 hash ^= value + 0x9e3779b97f4a7c15ull + (hash << 6) + (hash >> 2);
@@ -338,14 +326,35 @@ namespace GuiBase
         float useLineHeight = 0.0f;
         ResolveTextMetrics(tokens, fontSize, lineHeight, useFontSize, useLineHeight);
 
-        GuiTextLayout layout;
-        BuildTextLayout(font, text, useFontSize, maxWidth, layout);
-        if (layout.lines.empty())
+        std::size_t textLength = 0;
+        const std::uint64_t contentHash = TextSignatureAndLength(text, textLength);
+        const std::uint64_t cacheKey = MixTextCacheKey(contentHash, textLength, font, useFontSize,
+                                                       maxWidth, useLineHeight);
+        GuiTextCacheEntry& cache = GetTextCache(cacheKey);
+        const bool needsLayout = cache.length != textLength ||
+                                 cache.font != font || cache.fontSize != useFontSize ||
+                                 cache.wrapWidth != maxWidth || cache.lineHeight != useLineHeight ||
+                                 cache.lines.empty();
+        if (needsLayout)
+        {
+            GuiTextLayout layout;
+            BuildTextLayout(font, text, useFontSize, maxWidth, layout);
+            cache.lines.swap(layout.lines);
+            cache.blockWidth = layout.blockWidth;
+            cache.length = textLength;
+            cache.font = font;
+            cache.fontSize = useFontSize;
+            cache.wrapWidth = maxWidth;
+            cache.lineHeight = useLineHeight;
+        }
+        cache.lastFrame = ImGui::GetFrameCount();
+
+        if (cache.lines.empty())
         {
             return ImVec2(0.0f, 0.0f);
         }
 
-        return ImVec2(layout.blockWidth, useLineHeight * static_cast<float>(layout.lines.size()));
+        return ImVec2(cache.blockWidth, useLineHeight * static_cast<float>(cache.lines.size()));
     }
 
     // =========================================================================
@@ -368,30 +377,28 @@ namespace GuiBase
         float useLineHeight = 0.0f;
         ResolveTextMetrics(tokens, fontSize, lineHeight, useFontSize, useLineHeight);
 
-        const std::size_t textLength = std::strlen(text);
-        const std::uint64_t cacheKey = MixTextCacheKey(text, textLength, font, useFontSize,
+        std::size_t textLength = 0;
+        const std::uint64_t contentHash = TextSignatureAndLength(text, textLength);
+        const std::uint64_t cacheKey = MixTextCacheKey(contentHash, textLength, font, useFontSize,
                                                        maxWidth, useLineHeight);
         GuiTextCacheEntry& cache = GetTextCache(cacheKey);
-        const std::uint64_t signature = TextSignature(text, textLength);
 
-        // 缓存命中时不做换行布局；文本 / 字号 / 宽度 / 行高 / 字体变化才重建
-        const bool needsLayout = cache.text != text || cache.length != textLength ||
+        // 缓存命中时不做换行布局；长度 / 字号 / 宽度 / 行高 / 字体变化才重建
+        const bool needsLayout = cache.length != textLength ||
                                  cache.font != font || cache.fontSize != useFontSize ||
                                  cache.wrapWidth != maxWidth || cache.lineHeight != useLineHeight ||
-                                 cache.signature != signature || cache.lines.empty();
+                                 cache.lines.empty();
         if (needsLayout)
         {
             GuiTextLayout layout;
             BuildTextLayout(font, text, useFontSize, maxWidth, layout);
             cache.lines.swap(layout.lines);
             cache.blockWidth = layout.blockWidth;
-            cache.text = text;
             cache.length = textLength;
             cache.font = font;
             cache.fontSize = useFontSize;
             cache.wrapWidth = maxWidth;
             cache.lineHeight = useLineHeight;
-            cache.signature = signature;
         }
         cache.lastFrame = ImGui::GetFrameCount();
 
@@ -438,7 +445,8 @@ namespace GuiBase
             x = std::max(origin.x, x); // 行宽超出可用宽度时不反向溢出到左侧
 
             const float y = origin.y + static_cast<float>(index) * useLineHeight;
-            drawList->AddText(font, useFontSize, ImVec2(x, y), textColor, line.begin, line.end);
+            drawList->AddText(font, useFontSize, ImVec2(x, y), textColor,
+                                  text + line.begin, text + line.end);
         }
 
         return blockSize;

@@ -594,39 +594,37 @@ private:
         GuiBase::GuiCardOptions options;
         options.padding = tokens.spacing.compact;
         options.radius = tokens.radius.control;
-        options.color = GuiBase::WithAlpha(tokens.primary, 0.16f);
+        options.color = GuiBase::WithAlpha(
+            GuiBase::MixColor(tokens.surface, tokens.primary, 0.10f), 0.96f);
         options.shadow = false;
         options.borderWidth = 0.0f;
         if (GuiBase::BeginGuiCard("##reminder", ImVec2(width, 44.0f), options))
         {
-            const ImVec2 content = ImGui::GetCursorScreenPos();
-            const float contentW = ImGui::GetContentRegionAvail().x;
-			ImGui::SetNextWindowPos(ImVec2(content.x, content.y));
-            ImGui::SetNextWindowSize(ImVec2(contentW, 32.0f));
-            ImGui::BeginGroup();
             if (m_ringing)
             {
                 GuiBase::GuiText("闹钟正在响铃");
-				const float buttonWidth = 52.0f;
-                ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - buttonWidth);
+                GuiBase::SameLine();
+                const float buttonWidth = 52.0f;
+                GuiBase::AlignRight(buttonWidth * 2.0f + tokens.spacing.small);
+
                 if (GuiBase::GuiButtonEx("稍后", ImVec2(buttonWidth, 26.0f)))
                     m_laterRequested = true;
+
                 GuiBase::SameLine();
                 if (GuiBase::GuiButtonEx("停止", ImVec2(buttonWidth, 26.0f)))
                     m_stopRequested = true;
             }
             else
             {
-                const auto seconds = std::chrono::duration_cast<std::chrono::seconds>(
-                    m_snoozeUntil - std::chrono::steady_clock::now()).count();
+                const auto seconds = std::chrono::duration_cast<std::chrono::seconds>(m_snoozeUntil - std::chrono::steady_clock::now()).count();
                 char text[64]{};
                 std::snprintf(text, sizeof(text), "稍后提醒·%lld 秒", static_cast<long long>(std::max<int64_t>(0, seconds)));
                 GuiBase::GuiText(text);
-                ImGui::SetCursorScreenPos(ImVec2(content.x + contentW - 52.0f, content.y));
+                GuiBase::SameLine();
+                GuiBase::AlignRight(52.0f);
                 if (GuiBase::GuiButtonEx("取消", ImVec2(52.0f, 26.0f)))
                     m_stopRequested = true;
             }
-            ImGui::EndGroup();
         }
         GuiBase::EndGuiCard();
         ImGui::Dummy(ImVec2(0.0f, tokens.spacing.small));
@@ -661,14 +659,9 @@ private:
         const float periodWidth = period.empty() ? 0.0f : periodSize.x + 6.0f;
 
         if (!period.empty())
-        {
-            drawList->AddText(font, 13.0f, ImVec2(left, top + clockSize.y - periodSize.y - 2.0f),
-                              subColor.ToImU32(), period.c_str());
-        }
-        drawList->AddText(font, fontSize, ImVec2(left + periodWidth, top),
-                          timeColor.ToImU32(), clock.c_str());
-        drawList->AddText(font, 12.0f, ImVec2(left, top + clockSize.y + gapY),
-                          subColor.ToImU32(), repeat.c_str());
+            drawList->AddText(font, 13.0f, ImVec2(left, top + clockSize.y - periodSize.y - 2.0f), subColor.ToImU32(), period.c_str());
+        drawList->AddText(font, fontSize, ImVec2(left + periodWidth, top), timeColor.ToImU32(), clock.c_str());
+        drawList->AddText(font, 12.0f, ImVec2(left, top + clockSize.y + gapY), subColor.ToImU32(), repeat.c_str());
     }
 
     // =========================================================================
