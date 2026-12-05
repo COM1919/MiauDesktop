@@ -187,18 +187,18 @@ protected:
             else
             {
                 ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 11.0f);
-                GuiBase::GuiText("##icon_char", ICON_FA_BOX_ARCHIVE, ImGui::GetFontSize() * 1.2f, GetProcessColor(proc.name));
+                GuiBase::GuiText(ICON_FA_BOX_ARCHIVE, ImGui::GetFontSize() * 1.2f, GetProcessColor(proc.name));
             }
 
             // 进程名称
             GuiBase::GuiTableCell(column++);
-            GuiBase::GuiText("##name", proc.name.c_str(), 0.0f, tokens.text);
+            GuiBase::GuiText(proc.name.c_str());
 
             if (m_showPid)
             {
                 GuiBase::GuiTableCell(column++);
                 const std::string pidText = std::to_string(proc.pid);
-                GuiBase::GuiText("##pid", pidText.c_str(), 0.0f, tokens.text);
+                GuiBase::GuiText(pidText.c_str());
             }
             if (m_showCpu)
             {
@@ -212,7 +212,7 @@ protected:
                 const GuiBase::GuiColor cpuColor = (proc.cpuUsage > 10.0f)
                     ? GuiBase::GuiColor(1.0f, 0.6f, 0.2f, 1.0f)
                     : tokens.text;
-                GuiBase::GuiText("##cpu", cpuText, 0.0f, cpuColor);
+                GuiBase::GuiText(cpuText, 0.0f, cpuColor);
             }
             if (m_showMemory)
             {
@@ -223,7 +223,7 @@ protected:
                 GuiBase::GuiTableCellProgress(memRatio, 58.0f,
                                               GuiBase::GuiColor(0.20f, 0.76f, 0.58f, 1.0f), tokens.surfaceHover);
                 const std::string memText = FormatMemory(proc.memUsage);
-                GuiBase::GuiText("##memory", memText.c_str(), 0.0f, tokens.text);
+                GuiBase::GuiText(memText.c_str());
             }
             if (m_showGpu)
             {
@@ -233,7 +233,7 @@ protected:
                                               GuiBase::GuiColor(0.98f, 0.62f, 0.15f, 1.0f), tokens.surfaceHover);
                 char gpuText[16];
                 snprintf(gpuText, sizeof(gpuText), "%.0f%%", proc.gpuUsage);
-                GuiBase::GuiText("##gpu", gpuText, 0.0f, tokens.text);
+                GuiBase::GuiText(gpuText);
             }
             if (m_showDisk)
             {
@@ -242,11 +242,11 @@ protected:
                 {
                     char diskText[32];
                     snprintf(diskText, sizeof(diskText), "%.1f MB/s", proc.diskMBps);
-                    GuiBase::GuiText("##disk", diskText, 0.0f, tokens.text);
+                    GuiBase::GuiText(diskText);
                 }
                 else
                 {
-                    GuiBase::GuiText("##disk", "0 MB/s", 0.0f, GuiBase::WithAlpha(tokens.text, 0.55f));
+                    GuiBase::GuiText("0 MB/s", 0.0f, GuiBase::WithAlpha(tokens.text, 0.55f));
                 }
             }
             if (m_showNetwork)
@@ -256,11 +256,11 @@ protected:
                 {
                     char netText[32];
                     snprintf(netText, sizeof(netText), "%d 连接", proc.networkConns);
-                    GuiBase::GuiText("##network", netText, 0.0f, tokens.text);
+                    GuiBase::GuiText(netText);
                 }
                 else
                 {
-                    GuiBase::GuiText("##network", "0", 0.0f, GuiBase::WithAlpha(tokens.text, 0.55f));
+                    GuiBase::GuiText("0", 0.0f, GuiBase::WithAlpha(tokens.text, 0.55f));
                 }
             }
         });

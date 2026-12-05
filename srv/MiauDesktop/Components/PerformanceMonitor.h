@@ -90,12 +90,12 @@ protected:
         if (m_showCpu)
         {
             GuiBase::GuiGauge("CPU", m_cpuAnim.Advance(GetCpuUsage() / 100.0f), gaugeSize, GuiBase::GuiColor(0.22f, 0.50f, 0.88f, 1.0f));
-            if (m_showMemory || m_showGpu) ImGui::SameLine();
+            if (m_showMemory || m_showGpu) GuiBase::SameLine();
         }
         if (m_showMemory)
         {
             GuiBase::GuiGauge("内存", m_memAnim.Advance(GetMemoryUsage() / 100.0f), gaugeSize, GuiBase::GuiColor(0.20f, 0.76f, 0.58f, 1.0f));
-            if (m_showGpu) ImGui::SameLine();
+            if (m_showGpu) GuiBase::SameLine();
         }
         if (m_showGpu)
         {

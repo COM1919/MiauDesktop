@@ -726,7 +726,7 @@ namespace GuiBase
                 {
                     if (index > 0)
                     {
-                        ImGui::SameLine(0.0f, swatchGap);
+                        GuiBase::SameLine(0.0f, swatchGap);
                     }
                     ImGui::PushID(index);
                     const ImVec2 swatchPos = ImGui::GetCursorScreenPos();

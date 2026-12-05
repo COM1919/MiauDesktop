@@ -7,8 +7,10 @@
 #include "GUIBase.h"
 
 #include <cfloat>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <unordered_map>
 
 namespace GuiBase
 {
@@ -18,7 +20,7 @@ namespace GuiBase
         // 文本布局辅助
         // =========================================================================
 
-        constexpr int kMaxTextLines = 64;     // 单次布局的最大行数，防极端输入死循环
+        constexpr int kMaxTextLines = 65536;  // 单次布局的最大行数，防极端输入死循环
         constexpr float kMinWrapWidth = 1.0f; // 软换行的最小宽度，避免除零与零宽死循环
 
         // 文本行：绘制区间 [begin, end) 与该区间累积出的像素宽度
@@ -32,8 +34,7 @@ namespace GuiBase
         // 文本块布局：行表 + 块宽（各行宽度的最大值）
         struct GuiTextLayout
         {
-            GuiTextLine lines[kMaxTextLines];
-            int lineCount = 0;
+            std::vector<GuiTextLine> lines;
             float blockWidth = 0.0f;
         };
 
@@ -80,7 +81,7 @@ namespace GuiBase
         void BuildTextLayout(ImFont* font, const char* text, float fontSize, float wrapWidth,
                              GuiTextLayout& layout)
         {
-            layout.lineCount = 0;
+            layout.lines.clear();
             layout.blockWidth = 0.0f;
             if (font == nullptr || text == nullptr || text[0] == '\0')
             {
@@ -96,16 +97,12 @@ namespace GuiBase
             // 记录一行：行数达到上限后丢弃后续行（上限仅用于防极端输入）
             auto emitLine = [&layout](const char* begin, const char* end, float width)
             {
-                if (layout.lineCount >= kMaxTextLines)
+                if (static_cast<int>(layout.lines.size()) >= kMaxTextLines)
                 {
                     return;
                 }
-                GuiTextLine& line = layout.lines[layout.lineCount];
-                line.begin = begin;
-                line.end = end;
-                line.width = width;
+                layout.lines.push_back(GuiTextLine{ begin, end, width });
                 layout.blockWidth = std::max(layout.blockWidth, width);
-                ++layout.lineCount;
             };
 
             const bool wrapEnabled = wrapWidth > 0.0f;
@@ -118,10 +115,10 @@ namespace GuiBase
             float lastBreakWidth = 0.0f;
             bool wrapActive = wrapEnabled;
 
-            while (*scan != '\0' && layout.lineCount < kMaxTextLines)
+            while (*scan != '\0' && static_cast<int>(layout.lines.size()) < kMaxTextLines)
             {
                 // 只剩最后一行容量时关闭软换行，让末行吞掉剩余文本，避免丢字
-                if (layout.lineCount >= kMaxTextLines - 1)
+                if (static_cast<int>(layout.lines.size()) >= kMaxTextLines - 1)
                 {
                     wrapActive = false;
                 }
@@ -206,7 +203,7 @@ namespace GuiBase
         void ResolveTextMetrics(const GuiThemeTokens& tokens, float fontSize, float lineHeight,
                                 float& outFontSize, float& outLineHeight)
         {
-            outFontSize = (fontSize > 0.0f) ? fontSize : ImGui::GetFontSize();
+            outFontSize = (fontSize > 0.0f) ? fontSize : tokens.typography.label;
             if (outFontSize <= 0.0f)
             {
                 outFontSize = tokens.typography.body;
@@ -218,6 +215,104 @@ namespace GuiBase
             {
                 outLineHeight = outFontSize;
             }
+        }
+
+        // =========================================================================
+        // 文本布局缓存（长文本性能关键）
+        // 同一 label / 文本 / 参数下只做一次换行布局，后续帧按可见行绘制。
+        // 缓存条目 600 帧未使用后回收，避免组件关闭后长期占用。
+        // =========================================================================
+        struct GuiTextCacheEntry
+        {
+            const char* text = nullptr;
+            std::size_t length = 0;
+            ImFont* font = nullptr;
+            float fontSize = 0.0f;
+            float wrapWidth = 0.0f;
+            float lineHeight = 0.0f;
+            std::uint64_t signature = 0;
+            std::vector<GuiTextLine> lines;
+            float blockWidth = 0.0f;
+            int lastFrame = 0;
+        };
+
+        std::unordered_map<std::uint64_t, GuiTextCacheEntry>& TextCaches()
+        {
+            static auto* caches = new std::unordered_map<std::uint64_t, GuiTextCacheEntry>();
+            return *caches;
+        }
+
+        GuiTextCacheEntry& GetTextCache(std::uint64_t id)
+        {
+            auto& caches = TextCaches();
+            const int frame = ImGui::GetFrameCount();
+            static int lastCleanupFrame = 0;
+            if (frame - lastCleanupFrame > 600)
+            {
+                for (auto it = caches.begin(); it != caches.end();)
+                {
+                    if (frame - it->second.lastFrame > 600)
+                    {
+                        it = caches.erase(it);
+                    }
+                    else
+                    {
+                        ++it;
+                    }
+                }
+                lastCleanupFrame = frame;
+            }
+            return caches[id];
+        }
+
+        // 内容签名：短文本全量、长文本首尾 + 四分之一处采样，避免每帧全量比较
+        std::uint64_t TextSignature(const char* text, std::size_t length)
+        {
+            std::uint64_t hash = 1469598103934665603ull ^
+                                 (static_cast<std::uint64_t>(length) * 1099511628211ull);
+            const std::size_t sample = 16;
+            auto mix = [&hash](const char* data, std::size_t count)
+            {
+                for (std::size_t index = 0; index < count; ++index)
+                {
+                    hash ^= static_cast<unsigned char>(data[index]);
+                    hash *= 1099511628211ull;
+                }
+            };
+            if (length <= sample * 2)
+            {
+                mix(text, length);
+            }
+            else
+            {
+                mix(text, sample);
+                mix(text + length / 4, sample);
+                mix(text + length / 2, sample);
+                mix(text + (length * 3) / 4, sample);
+                mix(text + length - sample, sample);
+            }
+            return hash;
+        }
+
+        // 无 label 的缓存键：文本指针 + 长度 + 字体 + 字号 / 宽度 / 行高
+        std::uint64_t MixTextCacheKey(const char* text, std::size_t length, ImFont* font,
+                                      float fontSize, float wrapWidth, float lineHeight)
+        {
+            std::uint64_t hash = static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(text));
+            auto mix = [&hash](std::uint64_t value)
+            {
+                hash ^= value + 0x9e3779b97f4a7c15ull + (hash << 6) + (hash >> 2);
+            };
+            mix(static_cast<std::uint64_t>(length));
+            mix(static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(font)));
+            std::uint32_t bits = 0;
+            std::memcpy(&bits, &fontSize, sizeof(bits));
+            mix(bits);
+            std::memcpy(&bits, &wrapWidth, sizeof(bits));
+            mix(bits);
+            std::memcpy(&bits, &lineHeight, sizeof(bits));
+            mix(bits);
+            return hash;
         }
     }
 
@@ -245,12 +340,12 @@ namespace GuiBase
 
         GuiTextLayout layout;
         BuildTextLayout(font, text, useFontSize, maxWidth, layout);
-        if (layout.lineCount <= 0)
+        if (layout.lines.empty())
         {
             return ImVec2(0.0f, 0.0f);
         }
 
-        return ImVec2(layout.blockWidth, useLineHeight * static_cast<float>(layout.lineCount));
+        return ImVec2(layout.blockWidth, useLineHeight * static_cast<float>(layout.lines.size()));
     }
 
     // =========================================================================
@@ -258,69 +353,94 @@ namespace GuiBase
     // 复用同一份换行布局：水平对齐按可用宽度计算，逐行按 lineHeight 递进，
     // 绘制结束后把光标推进到文本块下方
     // =========================================================================
-    ImVec2 GuiText(const char* label, const char* text, float fontSize, GuiColor color,
+    ImVec2 GuiText(const char* text, float fontSize, GuiColor color,
                    GuiTextAlign align, float maxWidth, float lineHeight)
     {
         if (text == nullptr || text[0] == '\0')
-        {
             return ImVec2(0.0f, 0.0f);
-        }
 
         const GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
         ImFont* font = ImGui::GetFont();
         if (font == nullptr)
-        {
             return ImVec2(0.0f, 0.0f);
-        }
 
         float useFontSize = 0.0f;
         float useLineHeight = 0.0f;
         ResolveTextMetrics(tokens, fontSize, lineHeight, useFontSize, useLineHeight);
 
-        // 单遍布局，绘制与测量复用同一结果（同一文本每帧只测一次）
-        GuiTextLayout layout;
-        BuildTextLayout(font, text, useFontSize, maxWidth, layout);
-        const ImVec2 blockSize(layout.blockWidth,
-                               useLineHeight * static_cast<float>(layout.lineCount));
-        if (layout.lineCount <= 0)
+        const std::size_t textLength = std::strlen(text);
+        const std::uint64_t cacheKey = MixTextCacheKey(text, textLength, font, useFontSize,
+                                                       maxWidth, useLineHeight);
+        GuiTextCacheEntry& cache = GetTextCache(cacheKey);
+        const std::uint64_t signature = TextSignature(text, textLength);
+
+        // 缓存命中时不做换行布局；文本 / 字号 / 宽度 / 行高 / 字体变化才重建
+        const bool needsLayout = cache.text != text || cache.length != textLength ||
+                                 cache.font != font || cache.fontSize != useFontSize ||
+                                 cache.wrapWidth != maxWidth || cache.lineHeight != useLineHeight ||
+                                 cache.signature != signature || cache.lines.empty();
+        if (needsLayout)
         {
-            return blockSize;
+            GuiTextLayout layout;
+            BuildTextLayout(font, text, useFontSize, maxWidth, layout);
+            cache.lines.swap(layout.lines);
+            cache.blockWidth = layout.blockWidth;
+            cache.text = text;
+            cache.length = textLength;
+            cache.font = font;
+            cache.fontSize = useFontSize;
+            cache.wrapWidth = maxWidth;
+            cache.lineHeight = useLineHeight;
+            cache.signature = signature;
         }
+        cache.lastFrame = ImGui::GetFrameCount();
+
+        const float blockHeight = useLineHeight * static_cast<float>(cache.lines.size());
+        const ImVec2 blockSize(cache.blockWidth, blockHeight);
+        if (cache.lines.empty())
+            return blockSize;
 
         const ImVec2 origin = ImGui::GetCursorScreenPos();
         // 可用宽度：显式 maxWidth 优先，否则取当前内容区剩余宽度
         const float availWidth = (maxWidth > 0.0f) ? maxWidth : ImGui::GetContentRegionAvail().x;
         const ImU32 textColor = (color.a > 0.0f) ? color.ToImU32() : tokens.text.ToImU32();
 
-        ImGui::PushID(label != nullptr ? label : "##gui_text");
-
-        // 占位推进光标：左对齐按实际块宽，居中/右对齐按可用宽度占满，保证对齐基准稳定
+        // 占位推进光标：左对齐按实际块宽，居中/右对齐按可用宽度占满
         const float advanceWidth = (align == GuiTextAlign::Left || maxWidth <= 0.0f)
-                                       ? layout.blockWidth
+                                       ? cache.blockWidth
                                        : maxWidth;
-        ImGui::Dummy(ImVec2(advanceWidth, blockSize.y));
+        ImGui::Dummy(ImVec2(advanceWidth, blockHeight));
 
         ImDrawList* drawList = ImGui::GetWindowDrawList();
-        for (int index = 0; index < layout.lineCount; ++index)
+
+        // 行高固定：直接按裁剪矩形换算可见行区间，屏幕外行不进入绘制循环
+        int firstLine = 0;
+        int lastLine = static_cast<int>(cache.lines.size());
+        if (useLineHeight > 0.0f)
         {
-            const GuiTextLine& line = layout.lines[index];
+            const ImVec2 clipMin = drawList->GetClipRectMin();
+            const ImVec2 clipMax = drawList->GetClipRectMax();
+            firstLine = static_cast<int>(std::floor((clipMin.y - origin.y) / useLineHeight));
+            lastLine = static_cast<int>(std::ceil((clipMax.y - origin.y) / useLineHeight));
+            firstLine = std::clamp(firstLine, 0, static_cast<int>(cache.lines.size()));
+            lastLine = std::clamp(lastLine, 0, static_cast<int>(cache.lines.size()));
+        }
+
+        for (int index = firstLine; index < lastLine; ++index)
+        {
+            const GuiTextLine& line = cache.lines[static_cast<std::size_t>(index)];
 
             float x = origin.x;
             if (align == GuiTextAlign::Center)
-            {
                 x = origin.x + (availWidth - line.width) * 0.5f;
-            }
             else if (align == GuiTextAlign::Right)
-            {
                 x = origin.x + availWidth - line.width;
-            }
             x = std::max(origin.x, x); // 行宽超出可用宽度时不反向溢出到左侧
 
             const float y = origin.y + static_cast<float>(index) * useLineHeight;
             drawList->AddText(font, useFontSize, ImVec2(x, y), textColor, line.begin, line.end);
         }
 
-        ImGui::PopID();
         return blockSize;
     }
 
@@ -533,24 +653,24 @@ namespace GuiBase
     // 文本层级（对应 text.h:13/21/29 的 body / title / subtitle 三档样式）
     // 复用 GuiText，只是把字号与颜色固定为 EUI pageVisuals 的层级值
     // =========================================================================
-    void GuiTextBody(const char* label, const char* text, float maxWidth)
+    void GuiTextBody(const char* text, float maxWidth)
     {
         const GuiThemeTokens tokens = Theme::Current();
-        GuiText(label, text, tokens.typography.label, WithAlpha(tokens.text, 0.68f),
+        GuiText(text, tokens.typography.label, WithAlpha(tokens.text, 0.68f),
                 GuiTextAlign::Left, maxWidth);
     }
 
-    void GuiTextTitle(const char* label, const char* text, float maxWidth)
+    void GuiTextTitle(const char* text, float maxWidth)
     {
         const GuiThemeTokens tokens = Theme::Current();
-        GuiText(label, text, tokens.typography.display, WithAlpha(tokens.text, 0.98f),
+        GuiText(text, tokens.typography.display, WithAlpha(tokens.text, 0.98f),
                 GuiTextAlign::Left, maxWidth);
     }
 
-    void GuiTextSubtitle(const char* label, const char* text, float maxWidth)
+    void GuiTextSubtitle(const char* text, float maxWidth)
     {
         const GuiThemeTokens tokens = Theme::Current();
-        GuiText(label, text, tokens.typography.subtitle, WithAlpha(tokens.text, 0.72f),
+        GuiText(text, tokens.typography.subtitle, WithAlpha(tokens.text, 0.72f),
                 GuiTextAlign::Left, maxWidth);
     }
 

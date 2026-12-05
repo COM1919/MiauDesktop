@@ -158,12 +158,12 @@ protected:
         ImGui::TextColored(accentColor, "%s", visual.icon);
         ImGui::PopFont();
 
-        ImGui::SameLine(0.0f, 12.0f);
+        GuiBase::SameLine(0.0f, 12.0f);
         ImGui::PushFont(NULL, ImGui::GetFontSize() * 2.4f);
         ImGui::TextColored(textColor, "%d°", shownTemp);
         ImGui::PopFont();
 
-        ImGui::SameLine(0.0f, 14.0f);
+        GuiBase::SameLine(0.0f, 14.0f);
         ImGui::BeginGroup();
         ImGui::TextColored(textColor, "%s", description);
         ImGui::PushTextWrapPos(0.0f);

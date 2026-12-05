@@ -88,9 +88,11 @@ namespace GuiBase
         }
 
         // 当前生效主题：应用层根据"跟随系统 / 暗色 / 亮色"设置写入
-        GuiThemeTokens Current()
+        const GuiThemeTokens& Current()
         {
-            return g_currentDark ? Dark() : Light();
+            static const GuiThemeTokens darkTokens = Dark();
+            static const GuiThemeTokens lightTokens = Light();
+            return g_currentDark ? darkTokens : lightTokens;
         }
 
         void SetCurrentDark(bool dark)

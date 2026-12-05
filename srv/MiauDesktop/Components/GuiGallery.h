@@ -34,7 +34,7 @@ protected:
         {
             m_sidebarOpen = !m_sidebarOpen;
         }
-        ImGui::SameLine();
+        GuiBase::SameLine();
         ImGui::Text("GuNavbar 选中项：value = %d", m_navIndex);
 
         // 导航栏（竖向）
@@ -57,7 +57,7 @@ protected:
         };
         GuiBase::GuiNavbar("##gallery_nav", navItems, 4, &m_navIndex, navOptions);
         ImGui::EndGroup();
-        ImGui::SameLine();
+        GuiBase::SameLine();
 
         ImGui::BeginGroup();
         // 面板容器
@@ -72,13 +72,13 @@ protected:
         GuiBase::GuiLayoutDebugOverlay("##gallery_layout_debug", ImVec2(320.0f, 70.0f), 10.0f, "inset 10");
 
         // 文本（左 / 右 / 居中，带换行）
-        GuiBase::GuiText("##gallery_text_left", "GuiText：左对齐、超宽自动换行的一段说明文字。",
+        GuiBase::GuiText("GuiText：左对齐、超宽自动换行的一段说明文字。",
                          16.0f, GuiBase::GuiColor(0.0f, 0.0f, 0.0f, 0.0f),
                          GuiBase::GuiTextAlign::Left, 300.0f);
-        GuiBase::GuiText("##gallery_text_center", "居中对齐 · subtitle", 20.0f,
+        GuiBase::GuiText("居中对齐 · subtitle", 20.0f,
                          GuiBase::GuiColor(0.0f, 0.0f, 0.0f, 0.0f),
                          GuiBase::GuiTextAlign::Center, 300.0f);
-        GuiBase::GuiText("##gallery_text_right", "右对齐 · caption", 13.0f,
+        GuiBase::GuiText("右对齐 · caption", 13.0f,
                          GuiBase::GuiColor(0.0f, 0.0f, 0.0f, 0.0f),
                          GuiBase::GuiTextAlign::Right, 300.0f);
         ImGui::EndGroup();
@@ -87,7 +87,7 @@ protected:
         ImGui::BeginGroup();
         GuiBase::GuiImage("##gallery_image", nullptr, ImVec2(84.0f, 84.0f), GuiBase::GuiColor(), 12.0f);
         ImGui::EndGroup();
-        ImGui::SameLine();
+        GuiBase::SameLine();
         ImGui::BeginGroup();
         GuiBase::GuiMouseAreaOptions mouseOptions;
         mouseOptions.rounding = 10.0f;
@@ -118,7 +118,7 @@ protected:
         }
         GuiBase::EndGuiScrollView();
         ImGui::EndGroup();
-        ImGui::SameLine();
+        GuiBase::SameLine();
         ImGui::BeginGroup();
         ImGui::Text("offset = %.1f", m_scrollOffset);
         ImGui::TextDisabled("滚轮 / 拖拽滚动条");
@@ -160,13 +160,13 @@ protected:
         ImGui::TextDisabled("workshop（GuiHeartSwitch / GuiNeumorphicButton / GuiTiltCard / GuiCardSlider）");
 
         GuiBase::GuiHeartSwitch("##gallery_heart", &m_heartLiked, ImVec2(40.0f, 40.0f));
-        ImGui::SameLine();
+        GuiBase::SameLine();
         GuiBase::GuiNeumorphicButton("Neumorphic", ImVec2(170.0f, 44.0f));
-        ImGui::SameLine();
+        GuiBase::SameLine();
         ImGui::Text("心形开关：%s", m_heartLiked ? "已点赞" : "未点赞");
 
         GuiBase::GuiTiltCard("##gallery_tilt", ImVec2(240.0f, 150.0f), "Tilt Card", "移动鼠标查看倾斜");
-        ImGui::SameLine();
+        GuiBase::SameLine();
 
         static const char* slideTitles[] = { "晨光", "午后", "黄昏", "夜色" };
         static const char* slideSubtitles[] = { "Morning", "Noon", "Dusk", "Night" };
@@ -180,9 +180,9 @@ protected:
         ImGui::TextDisabled("参数级变体（GuiButtonEx / GuiStepperEx / GuiInputTextEx / GuiContextMenuTree…）");
 
         GuiBase::GuiButtonEx("保存##variant_save", ImVec2(116.0f, 34.0f), ICON_FA_CIRCLE_CHECK, false);
-        ImGui::SameLine();
+        GuiBase::SameLine();
         GuiBase::GuiButtonEx("禁用##variant_disabled", ImVec2(116.0f, 34.0f), ICON_FA_XMARK, true);
-        ImGui::SameLine();
+        GuiBase::SameLine();
         GuiBase::GuiButtonEx(ICON_FA_GEAR, ImVec2(40.0f, 34.0f), ICON_FA_GEAR, false);
 
         // 十六进制步进器（base / bitWidth / 前缀 / 大写）
@@ -195,7 +195,7 @@ protected:
         stepperOptions.showBasePrefix = true;
         stepperOptions.uppercase = true;
         GuiBase::GuiStepperEx("##variant_stepper", &m_stepperValue, stepperOptions);
-        ImGui::SameLine();
+        GuiBase::SameLine();
         ImGui::Text("步进器值 = %d", m_stepperValue);
 
         // 多行输入 + 占位符
@@ -207,7 +207,7 @@ protected:
 
         // 时间选择器：5 分钟步进
         GuiBase::GuiTimePicker("##variant_time", &m_hour, &m_minute, 5);
-        ImGui::SameLine();
+        GuiBase::SameLine();
         ImGui::Text("%02d:%02d（5 分钟步进）", m_hour, m_minute);
 
         // 对话框变体（次级按钮 + 内容回调）
@@ -215,12 +215,12 @@ protected:
         {
             m_dialogOpen = true;
         }
-        ImGui::SameLine();
+        GuiBase::SameLine();
         if (GuiBase::GuiButton("弹出 Toast##variant_toast", ImVec2(150.0f, 34.0f)))
         {
             m_toastUntil = ImGui::GetTime() + 2.6;
         }
-        ImGui::SameLine();
+        GuiBase::SameLine();
         ImGui::Text("多级菜单选中值：%d", m_menuValue);
 
         // 多级右键菜单（在下方按钮区域右键）
@@ -250,10 +250,9 @@ protected:
         }
 
         // 文本层级
-        GuiBase::GuiTextTitle("##variant_title", "GuiTextTitle 标题层级");
-        GuiBase::GuiTextSubtitle("##variant_subtitle", "GuiTextSubtitle 副标题层级");
-        GuiBase::GuiTextBody("##variant_body",
-                             "GuiTextBody 正文层级：超宽自动换行，字号与颜色取自主题令牌。", fullWidth);
+        GuiBase::GuiTextTitle("GuiTextTitle 标题层级");
+        GuiBase::GuiTextSubtitle("GuiTextSubtitle 副标题层级");
+        GuiBase::GuiTextBody("GuiTextBody 正文层级：超宽自动换行，字号与颜色取自主题令牌。", fullWidth);
 
         // Markdown 文档控件（单一字体 + 动态字号）
         static const char* kMarkdownSample =
@@ -331,9 +330,9 @@ protected:
         }
 
         GuiBase::GuiInputText("##gallery_table_filter", &m_tableFilter, ImVec2(240.0f, 0.0f));
-        ImGui::SameLine();
+        GuiBase::SameLine();
         ImGui::Text("全列筛选：%s", m_tableFilter.empty() ? "（空）" : m_tableFilter.c_str());
-        ImGui::SameLine();
+        GuiBase::SameLine();
         if (GuiBase::GuiButton("保存文件##gallery_save", ImVec2(110.0f, 30.0f)))
         {
             GuiBase::GuiFileDialogOptions dialogOptions;
@@ -356,7 +355,7 @@ protected:
                 m_lastDialogPath = "保存对话框失败：" + result.error;
             }
         }
-        ImGui::SameLine();
+        GuiBase::SameLine();
         if (GuiBase::GuiButton("选择目录##gallery_directory", ImVec2(110.0f, 30.0f)))
         {
             GuiBase::GuiFileDialogOptions dialogOptions;
@@ -457,7 +456,7 @@ protected:
         chartOptions.height = 180.0f;
         GuiBase::GuiBarChart("##gallery_advanced_bar", m_chartValues, 7, kChartLabels, "柱状图",
                              GuiBase::GuiChartStyle(), chartOptions);
-        ImGui::SameLine();
+        GuiBase::SameLine();
         GuiBase::GuiLineChart("##gallery_advanced_line", m_chartValues, 7, kChartLabels, "折线图",
                               GuiBase::GuiLineStyle::Curve, GuiBase::GuiChartStyle(), chartOptions);
 
@@ -475,7 +474,7 @@ protected:
         clockOptions.use24Hour = m_clock24h;
         clockOptions.utcOffsetMinutes = m_clockOffset;
         GuiBase::GuiClock("##gallery_advanced_clock", ImVec2(190.0f, 230.0f), clockOptions);
-        ImGui::SameLine();
+        GuiBase::SameLine();
         ImGui::BeginGroup();
         GuiBase::GuiCheckboxEx("24 小时制##gallery_clock_24", &m_clock24h,
                                GuiBase::GuiCheckboxOptions());

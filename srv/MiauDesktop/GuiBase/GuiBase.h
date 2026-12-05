@@ -44,6 +44,127 @@ namespace RenderData
 namespace GuiBase
 {
     // =========================================================================
+    // 布局语法糖（inline，零函数调用开销）
+    // 统一使用 EUI 间距令牌；SameLine 默认 spacing.small (6px)。
+    // 命名参考 CSS：gap / padding / align / flex row / grid / hr。
+    // =========================================================================
+    inline constexpr float kGapHairline = 1.0f;
+    inline constexpr float kGapMicro = 2.0f;
+    inline constexpr float kGapTiny = 4.0f;
+    inline constexpr float kGapSmall = 6.0f;
+    inline constexpr float kGapCompact = 8.0f;
+    inline constexpr float kGapControl = 10.0f;
+    inline constexpr float kGapContent = 12.0f;
+    inline constexpr float kGapSection = 16.0f;
+    inline constexpr float kGapLarge = 20.0f;
+    inline constexpr float kGapPanel = 24.0f;
+
+    // ---- CSS: gap / flex row ----
+    inline void SameLine(float offsetFromStartX = 0.0f, float spacing = kGapSmall)
+    {
+        ImGui::SameLine(offsetFromStartX, spacing);
+    }
+    inline void SameLineTight() { ImGui::SameLine(0.0f, 0.0f); }
+    inline void SameLineMicro() { ImGui::SameLine(0.0f, kGapMicro); }
+    inline void SameLineTiny() { ImGui::SameLine(0.0f, kGapTiny); }
+    inline void SameLineCompact() { ImGui::SameLine(0.0f, kGapCompact); }
+    inline void SameLineContent() { ImGui::SameLine(0.0f, kGapContent); }
+    inline void SameLineSection() { ImGui::SameLine(0.0f, kGapSection); }
+    inline void SameLineLarge() { ImGui::SameLine(0.0f, kGapLarge); }
+
+    // ---- CSS: margin / gap 占位 ----
+    inline void HSpace(float width = kGapSmall) { ImGui::Dummy(ImVec2(width, 0.0f)); }
+    inline void VSpace(float height = kGapSmall) { ImGui::Dummy(ImVec2(0.0f, height)); }
+    inline void Spacer(float width, float height) { ImGui::Dummy(ImVec2(width, height)); }
+
+    // ---- CSS: padding-left / margin-left ----
+    inline void Indent(float amount = kGapLarge) { ImGui::Indent(amount); }
+    inline void Unindent(float amount = kGapLarge) { ImGui::Unindent(amount); }
+
+    // ---- CSS: width: 100% / height: 100% ----
+    inline void FillWidth() { ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x); }
+    inline void SetItemWidth(float width) { ImGui::SetNextItemWidth(width); }
+    inline void FillHeight() { ImGui::Dummy(ImVec2(0.0f, ImGui::GetContentRegionAvail().y)); }
+    inline float ContentWidth() { return ImGui::GetContentRegionAvail().x; }
+    inline float ContentHeight() { return ImGui::GetContentRegionAvail().y; }
+
+    // ---- CSS: align-self / margin-left: auto ----
+    inline void AlignRight(float itemWidth)
+    {
+        const float avail = ImGui::GetContentRegionAvail().x;
+        if (avail > itemWidth)
+        {
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + avail - itemWidth);
+        }
+    }
+    inline void AlignCenter(float itemWidth)
+    {
+        const float avail = ImGui::GetContentRegionAvail().x;
+        if (avail > itemWidth)
+        {
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (avail - itemWidth) * 0.5f);
+        }
+    }
+    inline void AlignBottom(float itemHeight)
+    {
+        const float avail = ImGui::GetContentRegionAvail().y;
+        if (avail > itemHeight)
+        {
+            ImGui::SetCursorPosY(ImGui::GetCursorPosY() + avail - itemHeight);
+        }
+    }
+
+    // ---- CSS: flex row / column ----
+    inline void BeginRow() { ImGui::BeginGroup(); }
+    inline void EndRow() { ImGui::EndGroup(); }
+    inline void NextColumn(float spacing = kGapSmall) { ImGui::SameLine(0.0f, spacing); }
+    inline void BeginColumn() { ImGui::BeginGroup(); }
+    inline void EndColumn() { ImGui::EndGroup(); }
+
+    // ---- CSS: grid（基于 ImGui table）----
+    inline bool BeginGrid(const char* id, int columns,
+                          const ImVec2& size = ImVec2(0.0f, 0.0f),
+                          ImGuiTableFlags flags = ImGuiTableFlags_SizingStretchSame |
+                                                  ImGuiTableFlags_NoSavedSettings)
+    {
+        return ImGui::BeginTable(id, columns, flags, size);
+    }
+    inline void EndGrid() { ImGui::EndTable(); }
+    inline void GridNextRow() { ImGui::TableNextRow(); }
+    inline void GridNextColumn() { ImGui::TableNextColumn(); }
+
+    // ---- CSS: gap / padding / border-radius 样式栈 ----
+    inline void PushItemSpacing(float x = kGapSmall, float y = kGapSmall)
+    {
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(x, y));
+    }
+    inline void PopItemSpacing() { ImGui::PopStyleVar(); }
+    inline void PushWindowPadding(float x, float y)
+    {
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(x, y));
+    }
+    inline void PopWindowPadding() { ImGui::PopStyleVar(); }
+    inline void PushFramePadding(float x, float y)
+    {
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(x, y));
+    }
+    inline void PopFramePadding() { ImGui::PopStyleVar(); }
+    inline void PushFrameRounding(float rounding)
+    {
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, rounding);
+    }
+    inline void PopFrameRounding() { ImGui::PopStyleVar(); }
+    inline void PushChildRounding(float rounding)
+    {
+        ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, rounding);
+    }
+    inline void PopChildRounding() { ImGui::PopStyleVar(); }
+
+    // ---- CSS: hr ----
+    inline void Divider() { ImGui::Separator(); }
+    inline void DividerText(const char* text) { ImGui::SeparatorText(text); }
+
+    // =========================================================================
     // 主题令牌系统（GuiTheme.cpp）
     // =========================================================================
 
@@ -227,7 +348,7 @@ namespace GuiBase
 
         // 当前生效主题：由应用层根据"跟随系统 / 暗色 / 亮色"设置切换
         // 所有组件应优先使用 Current()，而不是硬编码 Dark()
-        GuiThemeTokens Current();
+        const GuiThemeTokens& Current();
         void SetCurrentDark(bool dark);
         bool IsCurrentDark();
     }
@@ -1328,8 +1449,10 @@ namespace GuiBase
 
     // 文本绘制：fontSize<=0 用 ImGui 当前字号；maxWidth>0 时按像素换行
     // color.a<=0 时取主题 text 色；返回实际占用尺寸，光标推进到其下方
-    ImVec2 GuiText(const char* label, const char* text, float fontSize = 0.0f,
-                   GuiColor color = GuiColor(), GuiTextAlign align = GuiTextAlign::Left,
+    // fontSize = 0 时使用主题 label 字号；color 透明时使用主题 text 色
+    ImVec2 GuiText(const char* text, float fontSize = 0.0f,
+                   GuiColor color = GuiColor(0.0f, 0.0f, 0.0f, 0.0f),
+                   GuiTextAlign align = GuiTextAlign::Left,
                    float maxWidth = 0.0f, float lineHeight = 0.0f);
 
     // 文本测量（不绘制）：maxWidth>0 时返回换行后的实际宽高
@@ -1505,9 +1628,9 @@ namespace GuiBase
                        const GuiCarouselOptions& options = GuiCarouselOptions());
 
     // --- 文本层级（GuiElement.cpp，对应 text.h:13/21/29 的三档样式）---
-    void GuiTextBody(const char* label, const char* text, float maxWidth = 0.0f);
-    void GuiTextTitle(const char* label, const char* text, float maxWidth = 0.0f);
-    void GuiTextSubtitle(const char* label, const char* text, float maxWidth = 0.0f);
+    void GuiTextBody(const char* text, float maxWidth = 0.0f);
+    void GuiTextTitle(const char* text, float maxWidth = 0.0f);
+    void GuiTextSubtitle(const char* text, float maxWidth = 0.0f);
 
     // --- 语义化主题组合（GuiTheme.cpp，对应 theme.h:181-270）---
     struct GuiPageVisualTokens

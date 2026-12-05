@@ -743,11 +743,11 @@ namespace GuiBase
         bool minusClicked = ImGui::InvisibleButton("##gui_stepper_minus", ImVec2(buttonWidth, height));
         bool minusHovered = ImGui::IsItemHovered();
         bool minusActive = ImGui::IsItemActive();
-        ImGui::SameLine(0.0f, gap);
+        GuiBase::SameLine(0.0f, gap);
 
         // 中间数值区域（仅占位推进光标）
         ImGui::InvisibleButton("##gui_stepper_display", ImVec2(displayWidth, height));
-        ImGui::SameLine(0.0f, gap);
+        GuiBase::SameLine(0.0f, gap);
 
         // 加号按钮
         bool plusClicked = ImGui::InvisibleButton("##gui_stepper_plus", ImVec2(buttonWidth, height));

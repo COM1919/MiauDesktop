@@ -1269,7 +1269,7 @@ namespace GuiBase
         }
 
         const GuiThemeTokens tokens = Theme::Current();
-        GuiText("##columns_title", "列设置", 0.0f, WithAlpha(tokens.text, 0.72f));
+        GuiText("列设置", 0.0f, WithAlpha(tokens.text, 0.72f));
         ImGui::Separator();
         for (int index = 0; index < itemCount; ++index)
         {

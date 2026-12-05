@@ -164,24 +164,36 @@ MiauDesktop/
 
 class HelloCard : public Component {
 public:
-    HelloCard() : Component("Hello") { // 构造函数，在这里初始化控件所需的一切
-        SetWindowSize(ImVec2(280.0f, 140.0f)); // 设置窗口的初始化大小
+    // 构造函数，在这里初始化控件所需的一切
+    HelloCard() : Component("Hello") {
+        // 设置窗口的初始化大小
+        SetWindowSize(ImVec2(280.0f, 140.0f));
         // 添加配置项 / 设置选项，会在MiauSettings中显示这些信息。
         config.AddItem("Greeting", std::string("喵~")); // 配置项会自动挂在 "Hello" 根节点下，无需拼接路径
     }
-    const char* GetIcon()        const override { return ICON_FA_CAT;   } // 定义组件的图标
-    const char* GetDescription() const override { return "一个示例组件"; } // 定义组价的描述
-    void OnLoadConfig() override { // 处理加载配置
+
+    // 定义组件的图标
+    const char* GetIcon() const override { return ICON_FA_CAT;   }
+
+    // 定义组价的描述
+    const char* GetDescription() const override { return "一个示例组件"; }
+
+    // 处理加载配置
+    void OnLoadConfig() override {
         m_greeting = config.Get<std::string>("Greeting");
     }
-    void OnSaveConfig() override { // 处理保存配置
+
+    // 处理保存配置
+    void OnSaveConfig() override {
         config.Set("Greeting", m_greeting);
     }
 protected:
-    void ComponentRender() override { // 组件内容的渲染代码
-        ImGui::TextUnformatted(m_greeting.c_str());
+    // 组件内容的渲染代码
+    void ComponentRender() override {
+        GuiBase::GuiText(m_greeting.c_str());
         // 可调用ImGui渲染代码和控件，也可以调用BaseGui封装的控件。
         // 因为BaseGui本身就是基于ImGui的封装。
+        // 注：尽可能的调用BaseGui封装的控件、而不是ImGui。因为前者提供了统一样式控制等。
     }
 private:
     std::string m_greeting = "喵呜";
@@ -236,7 +248,10 @@ g_compManager.AddComponent(std::make_unique<Components::HelloCard>()); // 注册
 - 最初，整个底层框架为 古法编程，后续陆续引入AI辅助（其实是网页版AI）；
 - 框架、功能与 UI 封装成熟后，组件代码交由 AI 基于已暴露的接口开发，以保持代码规范；
 - 项目后期接近 “Vibecoding”，但我可不相信大肥鱼写的代码不会有BUGs；
-- 在项目后期时，GuiBase 的代码大部分由 AI 参考 EUI-NEO 而编写的，我只是负责一个一个测试和指导方向。
+- 基础UI框架 **BaseGui** 的设计：
+  - 基于 [Dear ImGui](https://github.com/ocornut/imgui) 的封装，使用了**ImGui**的渲染代码、后端、部分组件。以及使用了和 **ImGui** 相关的扩展库（详见[致谢](#-致谢)）
+  - 参考了 [NEO-EUI](https://github.com/sudoevolve/EUI-NEO) 的UI设计和框架。
+  - 参考了 **HTML + CSS** 的设计理念和框架。
 
 ### 关于项目
 
@@ -248,10 +263,11 @@ g_compManager.AddComponent(std::make_unique<Components::HelloCard>()); // 注册
 
 - [Dear ImGui](https://github.com/ocornut/imgui) —— 非常好用的 C++ UI 库，虽然是**立即模式**的渲染。
 - [EUI-NEO](https://github.com/sudoevolve/EUI-NEO) —— GuiBase 的视觉与控件设计大量参考该项目，包括灵感也是来源这里。
-- [ImPlot](https://github.com/epezent/implot) / [ImPlot3D](https://github.com/brenocq/implot3d)
-- [imgui_md](https://github.com/mekhontsev/imgui_md)、[imgui_toggle](https://github.com/cmdwtf/imgui_toggle)、[TextEditor](https://github.com/BalazsJako/ImGuiColorTextEdit)
-- [Font Awesome](https://fontawesome.com/)、[stb](https://github.com/nothings/stb)、[PicoJSON](https://github.com/kazuho/picojson)
-- [wttr.in](https://wttr.in) —— 免费的天气查询
+- [ImPlot](https://github.com/epezent/implot)、[ImPlot3D](https://github.com/brenocq/implot3d)、[imgui_md](https://github.com/mekhontsev/imgui_md)、[imgui_toggle](https://github.com/cmdwtf/imgui_toggle)、[TextEditor](https://github.com/BalazsJako/ImGuiColorTextEdit) —— 基于ImGui的一些扩展组件库
+- [Font Awesome](https://fontawesome.com/) —— 图标显示
+- [stb](https://github.com/nothings/stb) —— 图片的解析加载
+- [PicoJSON](https://github.com/kazuho/picojson) —— Json解析器
+- [wttr.in](https://wttr.in) —— 免费的天气查询（天气组件所使用）
 
 ---
 

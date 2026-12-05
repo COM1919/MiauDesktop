@@ -224,8 +224,8 @@ private:
     void DrawEmptyState(const GuiBase::GuiThemeTokens& tokens, float width)
     {
         ImGui::Dummy(ImVec2(0.0f, ImGui::GetContentRegionAvail().y * 0.24f));
-        GuiBase::GuiText("##empty_title", "还没有闹钟", tokens.typography.body, tokens.text, GuiBase::GuiTextAlign::Center, width);
-        GuiBase::GuiText("##empty_hint", "点击下方 + 添加", tokens.typography.caption, GuiBase::WithAlpha(tokens.text, 0.42f), GuiBase::GuiTextAlign::Center, width);
+        GuiBase::GuiText("还没有闹钟", tokens.typography.body, tokens.text, GuiBase::GuiTextAlign::Center, width);
+        GuiBase::GuiText("点击下方 + 添加", tokens.typography.caption, GuiBase::WithAlpha(tokens.text, 0.42f), GuiBase::GuiTextAlign::Center, width);
     }
 
     void DrawRow(const GuiBase::GuiThemeTokens& tokens, Alarm& alarm, bool& changed)
@@ -327,7 +327,7 @@ private:
             changed = true;
 
         ImGui::SetCursorScreenPos(ImVec2(origin.x + wheelWidth + gap, y + wheelHeight * 0.5f - 13.0f));
-        GuiBase::GuiText("##colon", ":", tokens.typography.subtitle, GuiBase::WithAlpha(tokens.text, 0.35f));
+        GuiBase::GuiText(":", tokens.typography.subtitle, GuiBase::WithAlpha(tokens.text, 0.35f));
 
         // 重复方式
         float nextY = y + wheelHeight + tokens.spacing.content;
@@ -474,8 +474,7 @@ private:
                 {
                     // 半透明背景上给白字加一层柔和暗影，保证可读性
                     drawList->AddText(font, fontSize, ImVec2(textPos.x + 1.0f, textPos.y + 1.0f),
-                                      GuiBase::WithAlpha(GuiBase::GuiColor(0.0f, 0.0f, 0.0f, 1.0f), alpha * 0.45f).ToImU32(),
-                                      buffer);
+                                      GuiBase::WithAlpha(GuiBase::GuiColor(0.0f, 0.0f, 0.0f, 1.0f), alpha * 0.45f).ToImU32(), buffer);
                 }
                 drawList->AddText(font, fontSize, textPos, GuiBase::WithAlpha(tokens.text, alpha).ToImU32(), buffer);
             }
@@ -515,8 +514,7 @@ private:
             const bool hovered = ImGui::IsItemHovered();
             const bool selected = alarm.repeatMode == i;
 
-            const GuiBase::GuiColor background = selected
-                                                     ? tokens.primary
+            const GuiBase::GuiColor background = selected ? tokens.primary
                                                      : (hovered ? GuiBase::WithAlpha(tokens.surfaceActive, 0.75f)
                                                                 : GuiBase::WithAlpha(tokens.surfaceHover, 0.5f));
             drawList->AddRectFilled(chipPos, ImVec2(chipPos.x + chipWidth, chipPos.y + chipHeight),
@@ -533,7 +531,7 @@ private:
 
             ImGui::PopID();
             if (i < 3)
-                ImGui::SameLine(0.0f, gap);
+                GuiBase::SameLine(0.0f, gap);
         }
     }
 
@@ -585,7 +583,7 @@ private:
 
             ImGui::PopID();
             if (day < 6)
-                ImGui::SameLine(0.0f, gap);
+                GuiBase::SameLine(0.0f, gap);
         }
     }
 
@@ -603,15 +601,18 @@ private:
         {
             const ImVec2 content = ImGui::GetCursorScreenPos();
             const float contentW = ImGui::GetContentRegionAvail().x;
-
+			ImGui::SetNextWindowPos(ImVec2(content.x, content.y));
+            ImGui::SetNextWindowSize(ImVec2(contentW, 32.0f));
+            ImGui::BeginGroup();
             if (m_ringing)
             {
-                GuiBase::GuiText("##ringing_title", "闹钟正在响铃", tokens.typography.label, tokens.text);
-                ImGui::SetCursorScreenPos(ImVec2(content.x + contentW - 112.0f, content.y));
-                if (GuiBase::GuiButtonEx("贪睡##snooze", ImVec2(52.0f, 26.0f)))
-                    m_snoozeRequested = true;
-                ImGui::SameLine(0.0f, tokens.spacing.small);
-                if (GuiBase::GuiButtonEx("停止##stop", ImVec2(52.0f, 26.0f)))
+                GuiBase::GuiText("闹钟正在响铃");
+				const float buttonWidth = 52.0f;
+                ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - buttonWidth);
+                if (GuiBase::GuiButtonEx("稍后", ImVec2(buttonWidth, 26.0f)))
+                    m_laterRequested = true;
+                GuiBase::SameLine();
+                if (GuiBase::GuiButtonEx("停止", ImVec2(buttonWidth, 26.0f)))
                     m_stopRequested = true;
             }
             else
@@ -619,12 +620,13 @@ private:
                 const auto seconds = std::chrono::duration_cast<std::chrono::seconds>(
                     m_snoozeUntil - std::chrono::steady_clock::now()).count();
                 char text[64]{};
-                std::snprintf(text, sizeof(text), "贪睡中 · %lld 秒", static_cast<long long>(std::max<int64_t>(0, seconds)));
-                GuiBase::GuiText("##snooze_title", text, tokens.typography.label, tokens.text);
+                std::snprintf(text, sizeof(text), "稍后提醒·%lld 秒", static_cast<long long>(std::max<int64_t>(0, seconds)));
+                GuiBase::GuiText(text);
                 ImGui::SetCursorScreenPos(ImVec2(content.x + contentW - 52.0f, content.y));
-                if (GuiBase::GuiButtonEx("取消##cancel", ImVec2(52.0f, 26.0f)))
+                if (GuiBase::GuiButtonEx("取消", ImVec2(52.0f, 26.0f)))
                     m_stopRequested = true;
             }
+            ImGui::EndGroup();
         }
         GuiBase::EndGuiCard();
         ImGui::Dummy(ImVec2(0.0f, tokens.spacing.small));
@@ -788,14 +790,14 @@ private:
                     m_stopRequested = false;
                     StopSoundLocked();
                 }
-                if (m_snoozeRequested && m_ringing)
+                if (m_laterRequested && m_ringing)
                 {
                     m_snoozedIds = m_ringingIds;
                     m_ringingIds.clear();
                     m_ringing = false;
                     m_snoozed = true;
                     m_snoozeUntil = std::chrono::steady_clock::now() + std::chrono::minutes(5);
-                    m_snoozeRequested = false;
+                    m_laterRequested = false;
                     StopSoundLocked();
                 }
 
@@ -981,7 +983,7 @@ private:
     bool m_ringing = false;
     bool m_snoozed = false;
     bool m_stopRequested = false;
-    bool m_snoozeRequested = false;
+    bool m_laterRequested = false;
     bool m_soundActive = false;
     std::vector<int> m_ringingIds;
     std::vector<int> m_snoozedIds;
