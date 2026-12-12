@@ -1545,11 +1545,14 @@ ImGuiContext*   GImGui = NULL;
 #endif
 
 // 编辑者：COM1919，动画函数的辅助变量
+// 注意：标签页切换动画已全局禁用（SMA_Disable = true）。
+// 该动画会把控件绘制位置从窗口底部插值回真实位置，文字 ID 不稳定时会反复从底部开始，
+// 造成文字/控件“重叠到底部 + 抖动”。如需恢复，改回 false 并恢复 BeginTabItem 中的 BeginAnimation。
 std::map <ImGuiID, float> SMA_Anim;
 std::map <ImGuiID, bool> SMA_Start;
 std::map <ImGuiID, bool> SMA_End;
 bool SMA_IsStart = false;
-bool SMA_Disable = false;
+bool SMA_Disable = true;
 // 是否启用彩色文字（比如&d）
 bool IsEnableColorText = true;
 

@@ -11076,20 +11076,13 @@ bool    ImGui::BeginTabItem(const char* label, bool* p_open, ImGuiTabItemFlags f
     {
         ImGuiTabItem* tab = &tab_bar->Tabs[tab_bar->LastTabItemIdx];
         PushOverrideID(tab->ID); // We already hashed 'label' so push into the ID stack directly instead of doing another hash through PushID(label)
-        static ImGuiID B_id = 0;
-        if (B_id != tab->ID)
-        {
-            ResetAnimationPos();
-            BeginAnimation();
-            B_id = tab->ID;
-        }
+        // 标签页切换动画已禁用：不再调用 ResetAnimationPos() / BeginAnimation()。
     }
     return ret;
 }
 
 void    ImGui::EndTabItem()
 {
-    EndAnimation();
     ImGuiContext& g = *GImGui;
     ImGuiWindow* window = g.CurrentWindow;
     if (window->SkipItems)
