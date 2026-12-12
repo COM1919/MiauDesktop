@@ -166,6 +166,15 @@ namespace GuiBase
     // 未选中为心形描边，选中为实心填充（填充度用指数平滑过渡）；
     // 按下时整体缩小、hover 时轻微放大，颜色在 base / hover / pressed 间过渡
     // =========================================================================
+    bool GuiHeartSwitchEx(const char* label, bool* value, const GuiHeartSwitchOptions& options)
+    {
+        if (options.usePosition)
+        {
+            ImGui::SetCursorScreenPos(options.position);
+        }
+        return GuiHeartSwitch(label, value, options.size);
+    }
+
     bool GuiHeartSwitch(const char* label, bool* value, const ImVec2& size)
     {
         if (value == nullptr || size.x <= 0.0f || size.y <= 0.0f)
@@ -236,6 +245,15 @@ namespace GuiBase
     // 凸起态：亮阴影（左上 blur 10 / 偏移 -5,-5）+ 暗阴影（右下 blur 14 / 偏移 7,7）；
     // 按下：外阴影淡出、转为双内阴影（右下暗 + 左上亮）+ 表面变暗 + pressScale 0.986
     // =========================================================================
+    bool GuiNeumorphicButtonEx(const char* label, const GuiNeumorphicButtonOptions& options)
+    {
+        if (options.usePosition)
+        {
+            ImGui::SetCursorScreenPos(options.position);
+        }
+        return GuiNeumorphicButton(label, options.size);
+    }
+
     bool GuiNeumorphicButton(const char* label, const ImVec2& size)
     {
         const GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
@@ -348,6 +366,15 @@ namespace GuiBase
     // :115 hoverScale = 1.012）：四角按绕 Y/X 轴旋转 + 透视投影得到 2D 位置，
     // 主体用上下两段四边形做 surfaceTop → surface 渐变，高光跟随鼠标移动
     // =========================================================================
+    bool GuiTiltCardEx(const char* label, const char* title, const GuiTiltCardOptions& options)
+    {
+        if (options.usePosition)
+        {
+            ImGui::SetCursorScreenPos(options.position);
+        }
+        return GuiTiltCard(label, options.size, title, options.subtitle, options.content);
+    }
+
     bool GuiTiltCard(const char* label, const ImVec2& size, const char* title,
                      const char* subtitle, const std::function<void()>& content)
     {

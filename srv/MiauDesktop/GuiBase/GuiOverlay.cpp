@@ -84,6 +84,11 @@ namespace GuiBase
     // 悬浮提示：在当前鼠标位置（或指定位置）附近绘制一个小浮层
     // EUI 视觉：surface 混黑背景 + 圆角 + 边框 + 软阴影 + 提示文字
     // 通过 ForegroundDrawList 绘制，确保浮层置顶
+    void GuiTooltipEx(const char* text, const GuiTooltipOptions& options)
+    {
+        GuiTooltip(text, options.position);
+    }
+
     void GuiTooltip(const char* text, const ImVec2& position)
     {
         if (text == nullptr || text[0] == '\0')

@@ -13,6 +13,7 @@
 // 其他文件只需 #include "BaseUI/GUIBase.h" 即可使用全部自定义控件。
 
 #include "../Framework.h"
+#include "GuiFlex.h"
 
 #include <algorithm>
 #include <cmath>
@@ -917,7 +918,14 @@ namespace GuiBase
                   GuiColor fillColor, const GuiGaugeOptions& options = GuiGaugeOptions());
 
     // 圆形按钮（圆角大按钮）
+    struct GuiCircularButtonOptions
+    {
+        ImVec2 size = ImVec2(40.0f, 40.0f);
+        ImVec2 position = ImVec2(0.0f, 0.0f);
+        bool usePosition = false;
+    };
     bool CircularButton(const char* label, ImVec2 size);
+    bool CircularButtonEx(const char* label, const GuiCircularButtonOptions& options);
 
     // 纹理加载与缓存
     Texture2D LoadTexture(unsigned char* data, int& image_width, int& image_height,
@@ -936,10 +944,28 @@ namespace GuiBase
     // =========================================================================
 
     // 按钮：EUI 三态色 + 阴影
+    // 原签名保留；Options / Ex 版本支持位置、尺寸、图标、禁用与按压缩放。
+    struct GuiButtonOptions
+    {
+        ImVec2 size = ImVec2(0.0f, 0.0f);
+        const char* icon = nullptr;
+        bool disabled = false;
+        float pressScale = 1.0f; // 1.0 = 保持原 GuiButton 行为
+        ImVec2 position = ImVec2(0.0f, 0.0f);
+        bool usePosition = false;
+    };
     bool GuiButton(const char* label, const ImVec2& size = ImVec2(0, 0));
+    bool GuiButtonEx(const char* label, const GuiButtonOptions& options);
 
     // 胶囊按钮（EUI pill 风格，full 圆角）
+    struct GuiPillButtonOptions
+    {
+        ImVec2 size = ImVec2(0.0f, 0.0f);
+        ImVec2 position = ImVec2(0.0f, 0.0f);
+        bool usePosition = false;
+    };
     bool GuiPillButton(const char* label, const ImVec2& size = ImVec2(0, 0));
+    bool GuiPillButtonEx(const char* label, const GuiPillButtonOptions& options);
 
     // 滑块（浮点）
     // 滑块（浮点）
@@ -974,7 +1000,19 @@ namespace GuiBase
                         const GuiSliderOptions& options = GuiSliderOptions());
 
     // 开关
+    struct GuiSwitchOptions
+    {
+        float trackWidth = 44.0f;
+        float trackHeight = 24.0f;
+        float gap = -1.0f; // < 0 使用主题 spacing.compact
+        bool showLabel = true;
+        bool disabled = false;
+        ImVec2 position = ImVec2(0.0f, 0.0f);
+        bool usePosition = false;
+        std::function<void(bool)> onChange;
+    };
     bool GuiSwitch(const char* label, bool* value);
+    bool GuiSwitchEx(const char* label, bool* value, const GuiSwitchOptions& options);
 
     // 复选框
     bool GuiCheckbox(const char* label, bool* value);
@@ -1015,8 +1053,18 @@ namespace GuiBase
                     const GuiRadioOptions& options = GuiRadioOptions());
 
     // 分段控件（返回 true 表示选中项变化）
+    struct GuiSegmentedOptions
+    {
+        float width = 0.0f;  // 0 = 按文本自适应
+        float height = 36.0f;
+        bool disabled = false;
+        ImVec2 position = ImVec2(0.0f, 0.0f);
+        bool usePosition = false;
+    };
     bool GuiSegmented(const char* label, const char* const* items, int itemCount,
                       int* selectedIndex);
+    bool GuiSegmentedEx(const char* label, const char* const* items, int itemCount,
+                        int* selectedIndex, const GuiSegmentedOptions& options);
 
     // 步进器（加减按钮 + 数值显示）
     bool GuiStepper(const char* label, int* value, int step = 1,
@@ -1214,6 +1262,12 @@ namespace GuiBase
 
     // 悬浮提示（在当前鼠标位置附近显示）
     void GuiTooltip(const char* text, const ImVec2& position = ImVec2(-1, -1));
+
+    struct GuiTooltipOptions
+    {
+        ImVec2 position = ImVec2(-1.0f, -1.0f);
+    };
+    void GuiTooltipEx(const char* text, const GuiTooltipOptions& options);
 
     // 模态对话框（返回 true 表示被关闭）
     bool GuiDialog(const char* title, bool* open, const char* content);
@@ -1479,6 +1533,18 @@ namespace GuiBase
                    GuiTextAlign align = GuiTextAlign::Left,
                    float maxWidth = 0.0f, float lineHeight = 0.0f);
 
+    struct GuiTextOptions
+    {
+        float fontSize = 0.0f;
+        GuiColor color = GuiColor(0.0f, 0.0f, 0.0f, 0.0f);
+        GuiTextAlign align = GuiTextAlign::Left;
+        float maxWidth = 0.0f;
+        float lineHeight = 0.0f;
+        ImVec2 position = ImVec2(0.0f, 0.0f);
+        bool usePosition = false;
+    };
+    ImVec2 GuiTextEx(const char* text, const GuiTextOptions& options);
+
     // 文本测量（不绘制）：maxWidth>0 时返回换行后的实际宽高
     ImVec2 GuiTextMeasure(const char* text, float fontSize = 0.0f,
                           float maxWidth = 0.0f, float lineHeight = 0.0f);
@@ -1488,6 +1554,19 @@ namespace GuiBase
                   GuiColor tint = GuiColor(), float rounding = 0.0f, float opacity = 1.0f,
                   const ImVec2& uv0 = ImVec2(0.0f, 0.0f), const ImVec2& uv1 = ImVec2(1.0f, 1.0f));
 
+    struct GuiImageOptions
+    {
+        ImVec2 size = ImVec2(0.0f, 0.0f);
+        GuiColor tint = GuiColor();
+        float rounding = 0.0f;
+        float opacity = 1.0f;
+        ImVec2 uv0 = ImVec2(0.0f, 0.0f);
+        ImVec2 uv1 = ImVec2(1.0f, 1.0f);
+        ImVec2 position = ImVec2(0.0f, 0.0f);
+        bool usePosition = false;
+    };
+    void GuiImageEx(const char* label, Texture2D texture, const GuiImageOptions& options);
+
     // Markdown 文档控件（对应 EUI-NEO components/markdown.h 的「带滚动视口的 Markdown 控件」语义）
     // 基于项目内置 imgui_md（md4c 解析）+ Card 背景 + 滚动视口；
     // 字号层级由 imgui_md::get_font_size 提供 —— 单一字体文件 + ImGui 1.92 动态字号烘焙，
@@ -1495,6 +1574,16 @@ namespace GuiBase
     // offset 为调用方持有的滚动偏移；返回 true 表示渲染成功
     bool GuiMarkdown(const char* label, const char* markdownText, float* offset,
                      const ImVec2& size, const GuiCardStyle& style = GuiCardStyle());
+
+    struct GuiMarkdownOptions
+    {
+        ImVec2 size = ImVec2(0.0f, 0.0f);
+        GuiCardStyle style = GuiCardStyle();
+        ImVec2 position = ImVec2(0.0f, 0.0f);
+        bool usePosition = false;
+    };
+    bool GuiMarkdownEx(const char* label, const char* markdownText, float* offset,
+                       const GuiMarkdownOptions& options);
 
     // 鼠标区域配置（事件族对应 mousearea.h:58-81）
     struct GuiMouseAreaOptions
@@ -1526,15 +1615,38 @@ namespace GuiBase
     // =========================================================================
 
     // 心形点赞开关：点击切换，按下缩放回弹 + 颜色过渡，返回 true 表示状态变化
+    struct GuiHeartSwitchOptions
+    {
+        ImVec2 size = ImVec2(36.0f, 36.0f);
+        ImVec2 position = ImVec2(0.0f, 0.0f);
+        bool usePosition = false;
+    };
     bool GuiHeartSwitch(const char* label, bool* value, const ImVec2& size = ImVec2(36.0f, 36.0f));
+    bool GuiHeartSwitchEx(const char* label, bool* value, const GuiHeartSwitchOptions& options);
 
     // 新拟态按钮：亮/暗双阴影凸起，按下转为双内阴影并缩放
+    struct GuiNeumorphicButtonOptions
+    {
+        ImVec2 size = ImVec2(0.0f, 0.0f);
+        ImVec2 position = ImVec2(0.0f, 0.0f);
+        bool usePosition = false;
+    };
     bool GuiNeumorphicButton(const char* label, const ImVec2& size = ImVec2(0.0f, 0.0f));
+    bool GuiNeumorphicButtonEx(const char* label, const GuiNeumorphicButtonOptions& options);
 
     // 3D 倾斜卡片：鼠标在卡片上移动时按透视偏移四角并叠加高光
+    struct GuiTiltCardOptions
+    {
+        ImVec2 size = ImVec2(240.0f, 150.0f);
+        const char* subtitle = nullptr;
+        std::function<void()> content = nullptr;
+        ImVec2 position = ImVec2(0.0f, 0.0f);
+        bool usePosition = false;
+    };
     bool GuiTiltCard(const char* label, const ImVec2& size, const char* title,
                      const char* subtitle = nullptr,
                      const std::function<void()>& content = nullptr);
+    bool GuiTiltCardEx(const char* label, const char* title, const GuiTiltCardOptions& options);
 
     // 卡片轮播：textures 可为 nullptr 项（无图时用 surface 底色），返回选中项是否变化
     bool GuiCardSlider(const char* label, const Texture2D* textures, const char* const* titles,

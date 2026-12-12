@@ -81,6 +81,7 @@
       <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalIncludeDirectories>.\GuiBase\third_party;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -99,6 +100,7 @@
       <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalIncludeDirectories>.\GuiBase\third_party;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -116,7 +118,7 @@
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <AdditionalIncludeDirectories>.\ImGui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.\ImGui;.\GuiBase\third_party;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
@@ -137,7 +139,7 @@
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <AdditionalIncludeDirectories>.\ImGui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.\ImGui;.\GuiBase\third_party;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <FavorSizeOrSpeed>Size</FavorSizeOrSpeed>
     </ClCompile>
@@ -161,9 +163,68 @@
     <ClCompile Include="GuiBase\GuiContainer.cpp" />
     <ClCompile Include="GuiBase\GuiControls.cpp" />
     <ClCompile Include="GuiBase\GuiElement.cpp" />
+    <ClCompile Include="GuiBase\GuiFlex.cpp" />
+    <ClCompile Include="GuiBase\GuiFlexDemo.cpp" />
     <ClCompile Include="GuiBase\GuiGlass.cpp" />
     <ClCompile Include="GuiBase\third_party\liquidDX11\glass.cpp" />
     <ClCompile Include="GuiBase\third_party\liquidDX11\backdrop.cpp" />
+    <ClCompile Include="GuiBase\third_party\yoga\YGConfig.cpp">
+      <ObjectFileName>$(IntDir)yoga\%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\YGEnums.cpp">
+      <ObjectFileName>$(IntDir)yoga\%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\YGNode.cpp">
+      <ObjectFileName>$(IntDir)yoga\%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\YGNodeLayout.cpp">
+      <ObjectFileName>$(IntDir)yoga\%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\YGNodeStyle.cpp">
+      <ObjectFileName>$(IntDir)yoga\%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\YGPixelGrid.cpp">
+      <ObjectFileName>$(IntDir)yoga\%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\YGValue.cpp">
+      <ObjectFileName>$(IntDir)yoga\%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\algorithm\AbsoluteLayout.cpp">
+      <ObjectFileName>$(IntDir)yoga\%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\algorithm\Baseline.cpp">
+      <ObjectFileName>$(IntDir)yoga\%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\algorithm\Cache.cpp">
+      <ObjectFileName>$(IntDir)yoga\%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\algorithm\CalculateLayout.cpp">
+      <ObjectFileName>$(IntDir)yoga\%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\algorithm\FlexLine.cpp">
+      <ObjectFileName>$(IntDir)yoga\%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\algorithm\PixelGrid.cpp">
+      <ObjectFileName>$(IntDir)yoga\%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\config\YogaConfig.cpp">
+      <ObjectFileName>$(IntDir)yoga\%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\debug\AssertFatal.cpp">
+      <ObjectFileName>$(IntDir)yoga\%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\debug\Log.cpp">
+      <ObjectFileName>$(IntDir)yoga\%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\event\event.cpp">
+      <ObjectFileName>$(IntDir)yoga\%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\node\LayoutResults.cpp">
+      <ObjectFileName>$(IntDir)yoga\%(Filename).obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\node\Node.cpp">
+      <ObjectFileName>$(IntDir)yoga\%(Filename).obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="GuiBase\GuiInput.cpp" />
     <ClCompile Include="GuiBase\GuiNavigation.cpp" />
     <ClCompile Include="GuiBase\GuiOverlay.cpp" />
@@ -213,6 +274,7 @@
     <ClInclude Include="Config\Config.h" />
     <ClInclude Include="Framework.h" />
     <ClInclude Include="GuiBase\GuiBase.h" />
+    <ClInclude Include="GuiBase\GuiFlex.h" />
     <ClInclude Include="GuiBase\GuiGlass.h" />
     <ClInclude Include="GuiBase\third_party\liquidDX11\glass.h" />
     <ClInclude Include="GuiBase\third_party\liquidDX11\backdrop.h" />

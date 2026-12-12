@@ -49,6 +49,9 @@
     <Filter Include="源文件\GuiBase">
       <UniqueIdentifier>{77e3076f-d797-42b2-90a3-e38fb4b430b5}</UniqueIdentifier>
     </Filter>
+    <Filter Include="源文件\GuiBase\third_party\yoga">
+      <UniqueIdentifier>{8f31c6a4-6b1e-4f3a-9d2c-7e5b4a1f0c93}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Stb">
       <UniqueIdentifier>{c0c6d371-6d3d-4db9-904a-7d2a0c9f133e}</UniqueIdentifier>
     </Filter>
@@ -183,6 +186,12 @@
     <ClCompile Include="GuiBase\GuiContainer.cpp">
       <Filter>源文件\GuiBase</Filter>
     </ClCompile>
+    <ClCompile Include="GuiBase\GuiFlex.cpp">
+      <Filter>源文件\GuiBase</Filter>
+    </ClCompile>
+    <ClCompile Include="GuiBase\GuiFlexDemo.cpp">
+      <Filter>源文件\GuiBase</Filter>
+    </ClCompile>
     <ClCompile Include="GuiBase\GuiGlass.cpp">
       <Filter>源文件\GuiBase</Filter>
     </ClCompile>
@@ -192,6 +201,25 @@
     <ClCompile Include="GuiBase\third_party\liquidDX11\backdrop.cpp">
       <Filter>源文件\GuiBase\third_party\liquidDX11</Filter>
     </ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\YGConfig.cpp"><Filter>源文件\GuiBase\third_party\yoga</Filter></ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\YGEnums.cpp"><Filter>源文件\GuiBase\third_party\yoga</Filter></ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\YGNode.cpp"><Filter>源文件\GuiBase\third_party\yoga</Filter></ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\YGNodeLayout.cpp"><Filter>源文件\GuiBase\third_party\yoga</Filter></ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\YGNodeStyle.cpp"><Filter>源文件\GuiBase\third_party\yoga</Filter></ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\YGPixelGrid.cpp"><Filter>源文件\GuiBase\third_party\yoga</Filter></ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\YGValue.cpp"><Filter>源文件\GuiBase\third_party\yoga</Filter></ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\algorithm\AbsoluteLayout.cpp"><Filter>源文件\GuiBase\third_party\yoga</Filter></ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\algorithm\Baseline.cpp"><Filter>源文件\GuiBase\third_party\yoga</Filter></ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\algorithm\Cache.cpp"><Filter>源文件\GuiBase\third_party\yoga</Filter></ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\algorithm\CalculateLayout.cpp"><Filter>源文件\GuiBase\third_party\yoga</Filter></ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\algorithm\FlexLine.cpp"><Filter>源文件\GuiBase\third_party\yoga</Filter></ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\algorithm\PixelGrid.cpp"><Filter>源文件\GuiBase\third_party\yoga</Filter></ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\config\YogaConfig.cpp"><Filter>源文件\GuiBase\third_party\yoga</Filter></ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\debug\AssertFatal.cpp"><Filter>源文件\GuiBase\third_party\yoga</Filter></ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\debug\Log.cpp"><Filter>源文件\GuiBase\third_party\yoga</Filter></ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\event\event.cpp"><Filter>源文件\GuiBase\third_party\yoga</Filter></ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\node\LayoutResults.cpp"><Filter>源文件\GuiBase\third_party\yoga</Filter></ClCompile>
+    <ClCompile Include="GuiBase\third_party\yoga\node\Node.cpp"><Filter>源文件\GuiBase\third_party\yoga</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="ImGui\imconfig.h">
@@ -315,6 +343,9 @@
       <Filter>头文件\Config</Filter>
     </ClInclude>
     <ClInclude Include="GuiBase\GuiBase.h">
+      <Filter>头文件\GuiBase</Filter>
+    </ClInclude>
+    <ClInclude Include="GuiBase\GuiFlex.h">
       <Filter>头文件\GuiBase</Filter>
     </ClInclude>
     <ClInclude Include="GuiBase\GuiGlass.h">

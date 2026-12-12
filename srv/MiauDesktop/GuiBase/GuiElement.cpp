@@ -362,6 +362,16 @@ namespace GuiBase
     // 复用同一份换行布局：水平对齐按可用宽度计算，逐行按 lineHeight 递进，
     // 绘制结束后把光标推进到文本块下方
     // =========================================================================
+    ImVec2 GuiTextEx(const char* text, const GuiTextOptions& options)
+    {
+        if (options.usePosition)
+        {
+            ImGui::SetCursorScreenPos(options.position);
+        }
+        return GuiText(text, options.fontSize, options.color, options.align,
+                       options.maxWidth, options.lineHeight);
+    }
+
     ImVec2 GuiText(const char* text, float fontSize, GuiColor color,
                    GuiTextAlign align, float maxWidth, float lineHeight)
     {
@@ -457,6 +467,16 @@ namespace GuiBase
     // 有纹理时按圆角裁剪绘制，并把 tint 与 opacity 相乘得到最终 alpha；
     // 纹理为空时绘制 surface 底色 + border 描边的圆角占位块与居中图标
     // =========================================================================
+    void GuiImageEx(const char* label, Texture2D texture, const GuiImageOptions& options)
+    {
+        if (options.usePosition)
+        {
+            ImGui::SetCursorScreenPos(options.position);
+        }
+        GuiImage(label, texture, options.size, options.tint, options.rounding,
+                 options.opacity, options.uv0, options.uv1);
+    }
+
     void GuiImage(const char* label, Texture2D texture, const ImVec2& size,
                   GuiColor tint, float rounding, float opacity,
                   const ImVec2& uv0, const ImVec2& uv1)
@@ -687,6 +707,16 @@ namespace GuiBase
     // Card 背景 + 滚动视口 + imgui_md 渲染：标题层级由 imgui_md::get_font_size 提供，
     // 走 ImGui 1.92 的动态字号烘焙（单一字体文件），不加载多份字号字体
     // =========================================================================
+    bool GuiMarkdownEx(const char* label, const char* markdownText, float* offset,
+                       const GuiMarkdownOptions& options)
+    {
+        if (options.usePosition)
+        {
+            ImGui::SetCursorScreenPos(options.position);
+        }
+        return GuiMarkdown(label, markdownText, offset, options.size, options.style);
+    }
+
     bool GuiMarkdown(const char* label, const char* markdownText, float* offset,
                      const ImVec2& size, const GuiCardStyle& style)
     {

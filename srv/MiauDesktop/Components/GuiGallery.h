@@ -21,6 +21,24 @@ public:
 protected:
     void ComponentRender() override
     {
+        if (ImGui::BeginTabBar("##gallery_tabs"))
+        {
+            if (ImGui::BeginTabItem("控件总览"))
+            {
+                RenderControlsTab();
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem("Flex 布局"))
+            {
+                GuiBase::FlexLayoutDemo();
+                ImGui::EndTabItem();
+            }
+            ImGui::EndTabBar();
+        }
+    }
+
+    void RenderControlsTab()
+    {
         // 记录窗口内容起点：抽屉需要从窗口顶部铺开，而不是从当前光标处
         const ImVec2 contentOrigin = ImGui::GetCursorScreenPos();
         const float fullWidth = std::max(320.0f, ImGui::GetContentRegionAvail().x);

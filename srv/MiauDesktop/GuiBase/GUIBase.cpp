@@ -224,10 +224,21 @@ void GuiBase::GuiGauge(const char* label, float progress, const ImVec2& size,
 
 bool GuiBase::CircularButton(const char* label, ImVec2 size)
 {
+    GuiCircularButtonOptions options;
+    options.size = size;
+    return CircularButtonEx(label, options);
+}
+
+bool GuiBase::CircularButtonEx(const char* label, const GuiCircularButtonOptions& options)
+{
+    if (options.usePosition)
+    {
+        ImGui::SetCursorScreenPos(options.position);
+    }
     bool ret;
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 24.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 0.0f));
-    ret = ImGui::Button(label, size);
+    ret = ImGui::Button(label, options.size);
     ImGui::PopStyleVar(2);
     return ret;
 }

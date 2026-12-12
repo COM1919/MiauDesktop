@@ -223,47 +223,23 @@ namespace GuiBase
     } // namespace
 
     // =========================================================================
-    // 按钮（EUI 三态色 + control 圆角）
+    // 按钮（原签名 → Options/Ex 转发）
     // =========================================================================
     bool GuiButton(const char* label, const ImVec2& size)
     {
-        GuiThemeTokens tokens = Theme::Current();
-        const float width = size.x > 0.0f ? size.x : 120.0f;
-        const float height = size.y > 0.0f ? size.y : 36.0f;
-        const float rounding = tokens.radius.control;
+        GuiButtonOptions options;
+        options.size = size;
+        options.pressScale = 1.0f; // 原行为不做按压缩放
+        return GuiButtonEx(label, options);
+    }
 
-        ImGui::PushID(label);
-        ImVec2 pos = ImGui::GetCursorScreenPos();
-        bool clicked = ImGui::InvisibleButton("##gui_button", ImVec2(width, height));
-        bool hovered = ImGui::IsItemHovered();
-        bool active = ImGui::IsItemActive();
-
-        // 三态背景：normal / hover（变亮）/ active（变暗）
-        GuiColor bg = tokens.surface;
-        if (active)
+    bool GuiButtonEx(const char* label, const GuiButtonOptions& options)
+    {
+        if (options.usePosition)
         {
-            bg = ActiveColor(tokens, tokens.surface);
+            ImGui::SetCursorScreenPos(options.position);
         }
-        else if (hovered)
-        {
-            bg = HoverColor(tokens, tokens.surface);
-        }
-
-        ImVec2 min = pos;
-        ImVec2 max = ImVec2(pos.x + width, pos.y + height);
-
-        ImDrawList* drawList = ImGui::GetWindowDrawList();
-        drawList->AddRectFilled(min, max, bg.ToImU32(), rounding);
-        drawList->AddRect(min, max, WithAlpha(tokens.border, 0.70f).ToImU32(), rounding, 1.0f, 0);
-
-        // 文本居中
-        std::string displayText = DisplayLabelText(label);
-        ImVec2 textSize = ImGui::CalcTextSize(displayText.c_str());
-        ImVec2 textPos(pos.x + (width - textSize.x) * 0.5f, pos.y + (height - textSize.y) * 0.5f);
-        drawList->AddText(textPos, tokens.text.ToImU32(), displayText.c_str());
-
-        ImGui::PopID();
-        return clicked;
+        return GuiButtonEx(label, options.size, options.icon, options.disabled, options.pressScale);
     }
 
     // =========================================================================
@@ -271,9 +247,21 @@ namespace GuiBase
     // =========================================================================
     bool GuiPillButton(const char* label, const ImVec2& size)
     {
+        GuiPillButtonOptions options;
+        options.size = size;
+        return GuiPillButtonEx(label, options);
+    }
+
+    bool GuiPillButtonEx(const char* label, const GuiPillButtonOptions& options)
+    {
+        if (options.usePosition)
+        {
+            ImGui::SetCursorScreenPos(options.position);
+        }
+
         GuiThemeTokens tokens = Theme::Current();
-        const float width = size.x > 0.0f ? size.x : 120.0f;
-        const float height = size.y > 0.0f ? size.y : 36.0f;
+        const float width = options.size.x > 0.0f ? options.size.x : 120.0f;
+        const float height = options.size.y > 0.0f ? options.size.y : 36.0f;
         const float rounding = height * 0.5f;
 
         ImGui::PushID(label);
@@ -368,11 +356,21 @@ namespace GuiBase
     // =========================================================================
     bool GuiSwitch(const char* label, bool* value)
     {
+        return GuiSwitchEx(label, value, GuiSwitchOptions());
+    }
+
+    bool GuiSwitchEx(const char* label, bool* value, const GuiSwitchOptions& options)
+    {
         GuiThemeTokens tokens = Theme::Current();
-        const float trackWidth = 44.0f;
-        const float trackHeight = 24.0f;
-        const float height = 24.0f;
-        const float gap = tokens.spacing.compact;
+        const float trackWidth = std::max(1.0f, options.trackWidth);
+        const float trackHeight = std::max(1.0f, options.trackHeight);
+        const float height = trackHeight;
+        const float gap = options.gap >= 0.0f ? options.gap : tokens.spacing.compact;
+
+        if (options.usePosition)
+        {
+            ImGui::SetCursorScreenPos(options.position);
+        }
 
         ImGui::PushID(label);
 
@@ -388,15 +386,19 @@ namespace GuiBase
             anim = target;
         }
 
-        std::string displayText = DisplayLabelText(label);
+        std::string displayText = options.showLabel ? DisplayLabelText(label) : std::string();
         ImVec2 textSize = ImGui::CalcTextSize(displayText.c_str());
-        float totalWidth = trackWidth + gap + textSize.x;
+        float totalWidth = trackWidth + (displayText.empty() ? 0.0f : gap + textSize.x);
 
         ImVec2 pos = ImGui::GetCursorScreenPos();
         bool clicked = ImGui::InvisibleButton("##gui_switch", ImVec2(totalWidth, height));
-        if (clicked)
+        if (clicked && !options.disabled)
         {
             *value = !*value;
+            if (options.onChange)
+            {
+                options.onChange(*value);
+            }
         }
 
         ImDrawList* drawList = ImGui::GetWindowDrawList();
@@ -425,7 +427,7 @@ namespace GuiBase
         }
 
         ImGui::PopID();
-        return clicked;
+        return clicked && !options.disabled;
     }
 
     // =========================================================================
@@ -623,15 +625,26 @@ namespace GuiBase
     // =========================================================================
     bool GuiSegmented(const char* label, const char* const* items, int itemCount, int* selectedIndex)
     {
+        return GuiSegmentedEx(label, items, itemCount, selectedIndex, GuiSegmentedOptions());
+    }
+
+    bool GuiSegmentedEx(const char* label, const char* const* items, int itemCount,
+                        int* selectedIndex, const GuiSegmentedOptions& options)
+    {
         if (items == nullptr || itemCount <= 0)
         {
             return false;
         }
 
         GuiThemeTokens tokens = Theme::Current();
-        const float height = 36.0f;
+        const float height = std::max(1.0f, options.height);
         const float radius = tokens.radius.control + tokens.spacing.hairline;
         const float innerInset = std::max(0.0f, tokens.spacing.tiny - tokens.spacing.hairline);
+
+        if (options.usePosition)
+        {
+            ImGui::SetCursorScreenPos(options.position);
+        }
 
         // 宽度按最大项文本自适应，保证各段等宽
         float maxTextWidth = 0.0f;
@@ -642,7 +655,9 @@ namespace GuiBase
                 maxTextWidth = std::max(maxTextWidth, ImGui::CalcTextSize(items[i]).x);
             }
         }
-        float width = std::max(220.0f, static_cast<float>(itemCount) * (maxTextWidth + 32.0f));
+        float width = options.width > 0.0f
+                          ? options.width
+                          : std::max(220.0f, static_cast<float>(itemCount) * (maxTextWidth + 32.0f));
         float segmentWidth = width / static_cast<float>(itemCount);
 
         int clampedIndex = std::clamp(*selectedIndex, 0, itemCount - 1);
@@ -654,7 +669,7 @@ namespace GuiBase
 
         // 点击时按鼠标位置切换选中段
         bool changed = false;
-        if (clicked)
+        if (clicked && !options.disabled)
         {
             float mouseX = ImGui::GetIO().MousePos.x;
             int index = static_cast<int>((mouseX - pos.x) / segmentWidth);
