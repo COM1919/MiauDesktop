@@ -97,9 +97,16 @@ namespace GuiBase
     // → 可选 footer 按钮。选中项为 primary 底 + 高亮边框 + 左侧指示条，
     // 未选中项 hover 时底色向亮侧平滑过渡。
     // =========================================================================
+    bool GuiNavbarEx(const char* label, const GuiNavbarItem* items, int itemCount,
+                     int* selectedIndex, const GuiNavbarOptions& options)
+    {
+        return GuiNavbar(label, items, itemCount, selectedIndex, options);
+    }
+
     bool GuiNavbar(const char* label, const GuiNavbarItem* items, int itemCount,
                    int* selectedIndex, const GuiNavbarOptions& options)
     {
+        ApplyGuiControlPlacement(options.placement);
         if (selectedIndex == nullptr || itemCount < 0)
         {
             return false;
@@ -336,9 +343,16 @@ namespace GuiBase
     // 全屏 scrim（点击关闭）+ 面板按 duration 从右侧滑入，
     // 面板含 eyebrow 小标题 / 大标题 / 右上角关闭按钮，内容由回调填充。
     // =========================================================================
+    bool GuiSidebarEx(const char* label, bool* open, const GuiSidebarOptions& options,
+                      const std::function<void()>& content)
+    {
+        return GuiSidebar(label, open, options, content);
+    }
+
     bool GuiSidebar(const char* label, bool* open, const GuiSidebarOptions& options,
                     const std::function<void()>& content)
     {
+        ApplyGuiControlPlacement(options.placement);
         if (open == nullptr)
         {
             return false;
@@ -494,8 +508,14 @@ namespace GuiBase
     // 过渡动画只作用于背景尺寸 / 透明度，内容布局始终按目标尺寸计算，
     // 避免动画期间文字与控件抖动。
     // =========================================================================
+    bool BeginGuiCardEx(const char* label, const ImVec2& size, const GuiCardOptions& options)
+    {
+        return BeginGuiCard(label, size, options);
+    }
+
     bool BeginGuiCard(const char* label, const ImVec2& size, const GuiCardOptions& options)
     {
+        ApplyGuiControlPlacement(options.placement);
         const GuiThemeTokens tokens = Theme::Current();
         ImGui::PushID(label != nullptr ? label : "##gui_card");
 
@@ -656,10 +676,20 @@ namespace GuiBase
 
     bool BeginGuiPanel(const char* label, const ImVec2& size, const GuiCardStyle& style)
     {
+        GuiPanelOptions options;
+        options.style = style;
+        return BeginGuiPanelEx(label, size, options);
+    }
+
+    bool BeginGuiPanelEx(const char* label, const ImVec2& size, const GuiPanelOptions& options)
+    {
         if (size.x <= 0.0f || size.y <= 0.0f)
         {
             return false;
         }
+
+        ApplyGuiControlPlacement(options.placement);
+        const GuiCardStyle& style = options.style;
 
         const ImVec2 pos = ImGui::GetCursorScreenPos();
         ImDrawList* drawList = ImGui::GetWindowDrawList();
@@ -760,6 +790,16 @@ namespace GuiBase
     void GuiLayoutDebugOverlay(const char* label, const ImVec2& size, float inset,
                                const char* text, const GuiLayoutDebugStyle& style)
     {
+        GuiLayoutDebugOptions options;
+        options.style = style;
+        GuiLayoutDebugOverlayEx(label, size, inset, text, options);
+    }
+
+    void GuiLayoutDebugOverlayEx(const char* label, const ImVec2& size, float inset,
+                                 const char* text, const GuiLayoutDebugOptions& options)
+    {
+        ApplyGuiControlPlacement(options.placement);
+        const GuiLayoutDebugStyle& style = options.style;
         const float safeWidth = std::max(0.0f, size.x);
         const float safeHeight = std::max(0.0f, size.y);
         if (safeWidth <= 0.0f || safeHeight <= 0.0f)

@@ -265,6 +265,13 @@ namespace GuiBase
     bool GuiContextMenu(const char* label, const char* const* items, int itemCount,
                         int* selectedIndex)
     {
+        return GuiContextMenuEx(label, items, itemCount, selectedIndex, GuiContextMenuOptions());
+    }
+
+    bool GuiContextMenuEx(const char* label, const char* const* items, int itemCount,
+                          int* selectedIndex, const GuiContextMenuOptions& options)
+    {
+        (void)options; // 菜单锚点始终跟随鼠标位置
         ImGuiIO& io = ImGui::GetIO();
 
         // 打开状态：当前打开的菜单 label 与其弹出位置
@@ -672,6 +679,12 @@ namespace GuiBase
     // 必须紧跟目标控件之后调用，内部用 IsItemHovered 读取该控件的悬停状态；
     // anchor 为 (-1,-1) 时定位到控件下方居中；bounds 非零时把浮层限制在其内
     // =========================================================================
+    void GuiTooltipForEx(const char* sourceId, const char* text,
+                         const GuiTooltipForOptions& options)
+    {
+        GuiTooltipFor(sourceId, text, options.anchor, options.bounds);
+    }
+
     void GuiTooltipFor(const char* sourceId, const char* text, const ImVec2& anchor,
                        const ImVec2& bounds)
     {
@@ -862,6 +875,13 @@ namespace GuiBase
     // 逐级自绘面板（最多 4 级）：悬停含子项的条目即在右侧展开下一级；
     // 点击叶子项写出 value 并关闭，点击菜单外区域关闭
     // =========================================================================
+    bool GuiContextMenuTreeEx(const char* label, const GuiMenuItem* items, int itemCount,
+                              int* selectedValue, const GuiContextMenuTreeOptions& options)
+    {
+        (void)options; // 菜单锚点跟随鼠标位置
+        return GuiContextMenuTree(label, items, itemCount, selectedValue);
+    }
+
     bool GuiContextMenuTree(const char* label, const GuiMenuItem* items, int itemCount,
                             int* selectedValue)
     {

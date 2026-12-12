@@ -293,11 +293,15 @@ namespace
     {
         static bool enabled = true;
         static int segment = 1;
+        static bool compatCheck = true;
+        static float compatSlider = 0.42f;
+        static int compatTab = 0;
+        static std::string compatText = "Options/Ex 输入框";
         static const char* segments[] = { "左", "中", "右" };
+        static const char* compatTabs[] = { "概览", "布局", "兼容" };
 
         ImGui::TextDisabled("5) 原 API 与 Options/Ex 共存：旧调用不需要修改");
-        ImGui::TextDisabled("   已重构：GuiButton / GuiPillButton / GuiSwitch / GuiSegmented /");
-        ImGui::TextDisabled("   CircularButton / GuiText / GuiImage / GuiMarkdown / GuiTooltip / Workshop 控件。");
+        ImGui::TextDisabled("   全部 GuiBase 交互控件均已提供 Options/Ex；原签名保持可用。");
 
         ImGui::SeparatorText("原签名");
         GuiButton("原版按钮", ImVec2(120.0f, 32.0f));
@@ -327,13 +331,35 @@ namespace
         GuiSegmentedEx("##compat_seg_ex", segments, 3, &segment, segmentOptions);
 
         ImGui::Spacing();
+        GuiSliderOptions sliderOptions;
+        sliderOptions.width = 240.0f;
+        sliderOptions.height = 22.0f;
+        GuiSliderFloatEx("Ex 滑块", &compatSlider, 0.0f, 1.0f, "%.2f", sliderOptions);
+        ImGui::SameLine();
+        GuiCheckboxEx("Ex 复选", &compatCheck, GuiCheckboxOptions());
+        ImGui::SameLine();
+        GuiTextOptions inlineText;
+        inlineText.fontSize = 15.0f;
+        GuiTextEx("文本", inlineText);
+
+        GuiInputOptions inputOptions;
+        inputOptions.placeholder = "Ex 输入框";
+        GuiInputTextEx("##compat_input", &compatText, ImVec2(260.0f, 0.0f), inputOptions);
+
+        GuiTabsOptions tabsOptions;
+        tabsOptions.height = 32.0f;
+        GuiTabsEx("##compat_tabs", compatTabs, 3, &compatTab, tabsOptions);
+
+        ImGui::Spacing();
         GuiTextOptions textOptions;
         textOptions.fontSize = 15.0f;
         textOptions.align = GuiTextAlign::Center;
         textOptions.maxWidth = 360.0f;
         GuiTextEx("GuiTextEx：同一个文本控件，通过 Options 调整字号与对齐。", textOptions);
 
-        ImGui::Text("开关值 = %s，分段值 = %d", enabled ? "true" : "false", segment);
+        ImGui::Text("开关值 = %s，分段值 = %d，复选 = %s，页签 = %d",
+                    enabled ? "true" : "false", segment,
+                    compatCheck ? "true" : "false", compatTab);
     }
 } // namespace
 

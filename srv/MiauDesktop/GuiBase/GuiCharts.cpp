@@ -540,6 +540,12 @@ namespace GuiBase
     // =========================================================================
     void GuiProgress(const char* label, float value, const GuiProgressOptions& options)
     {
+        GuiProgressEx(label, value, options);
+    }
+
+    void GuiProgressEx(const char* label, float value, const GuiProgressOptions& options)
+    {
+        ApplyGuiControlPlacement(options.placement);
         const GuiThemeTokens tokens = Theme::Current();
         ImGui::PushID(label != nullptr ? label : "##gui_progress");
 
@@ -713,11 +719,19 @@ namespace GuiBase
                      const char* const* labels, const char* title,
                      const GuiChartStyle& style, const GuiChartOptions& options)
     {
+        GuiBarChartEx(label, values, count, labels, title, style, options);
+    }
+
+    void GuiBarChartEx(const char* label, const float* values, int count,
+                       const char* const* labels, const char* title,
+                       const GuiChartStyle& style, const GuiChartOptions& options)
+    {
         if (values == nullptr || count <= 0)
         {
             return;
         }
 
+        ApplyGuiControlPlacement(options.placement);
         ImGui::PushID(label != nullptr ? label : "##gui_barchart");
         const float width = options.width > 0.0f
                                 ? options.width
@@ -752,11 +766,20 @@ namespace GuiBase
                       GuiLineStyle lineStyle, const GuiChartStyle& style,
                       const GuiChartOptions& options)
     {
+        GuiLineChartEx(label, values, count, labels, title, lineStyle, style, options);
+    }
+
+    void GuiLineChartEx(const char* label, const float* values, int count,
+                        const char* const* labels, const char* title,
+                        GuiLineStyle lineStyle, const GuiChartStyle& style,
+                        const GuiChartOptions& options)
+    {
         if (values == nullptr || count <= 0)
         {
             return;
         }
 
+        ApplyGuiControlPlacement(options.placement);
         ImGui::PushID(label != nullptr ? label : "##gui_linechart");
         const float width = options.width > 0.0f
                                 ? options.width
@@ -817,11 +840,19 @@ namespace GuiBase
                      const char* const* labels,
                      const GuiChartStyle& style, const GuiChartOptions& options)
     {
+        GuiPieChartEx(label, values, count, labels, style, options);
+    }
+
+    void GuiPieChartEx(const char* label, const float* values, int count,
+                       const char* const* labels, const GuiChartStyle& style,
+                       const GuiChartOptions& options)
+    {
         if (values == nullptr || count <= 0)
         {
             return;
         }
 
+        ApplyGuiControlPlacement(options.placement);
         ImGui::PushID(label != nullptr ? label : "##gui_piechart");
         const float width = options.width > 0.0f
                                 ? options.width
@@ -888,6 +919,12 @@ namespace GuiBase
     // =========================================================================
     void GuiClock(const char* label, const ImVec2& size, const GuiClockOptions& options)
     {
+        GuiClockEx(label, size, options);
+    }
+
+    void GuiClockEx(const char* label, const ImVec2& size, const GuiClockOptions& options)
+    {
+        ApplyGuiControlPlacement(options.placement);
         GuiThemeTokens tokens = Theme::Current();
         ImGui::PushID(label != nullptr ? label : "##gui_clock");
 

@@ -303,14 +303,13 @@ namespace GuiBase
     // =========================================================================
     bool GuiSliderFloat(const char* label, float* value, float vMin, float vMax, const char* format)
     {
-        char buffer[64];
-        snprintf(buffer, sizeof(buffer), format, *value);
-        return SliderFloatImpl(label, value, vMin, vMax, buffer, GuiSliderOptions());
+        return GuiSliderFloatEx(label, value, vMin, vMax, format, GuiSliderOptions());
     }
 
     bool GuiSliderFloatEx(const char* label, float* value, float vMin, float vMax,
                           const char* format, const GuiSliderOptions& options)
     {
+        ApplyGuiControlPlacement(options.placement);
         char buffer[64];
         snprintf(buffer, sizeof(buffer), format, *value);
         return SliderFloatImpl(label, value, vMin, vMax, buffer, options);
@@ -327,6 +326,7 @@ namespace GuiBase
     bool GuiSliderIntEx(const char* label, int* value, int vMin, int vMax,
                         const char* format, const GuiSliderOptions& options)
     {
+        ApplyGuiControlPlacement(options.placement);
         float fValue = static_cast<float>(*value);
         char buffer[64];
         snprintf(buffer, sizeof(buffer), format, *value);
@@ -440,6 +440,7 @@ namespace GuiBase
 
     bool GuiCheckboxEx(const char* label, bool* value, const GuiCheckboxOptions& options)
     {
+        ApplyGuiControlPlacement(options.placement);
         GuiThemeTokens tokens = Theme::Current();
         const float fontSize = options.fontSize > 0.0f ? options.fontSize : tokens.typography.control;
         const float boxSize = options.boxSize > 0.0f ? options.boxSize : tokens.control.indicator;
@@ -543,6 +544,7 @@ namespace GuiBase
 
     bool GuiRadioEx(const char* label, bool* value, const GuiRadioOptions& options)
     {
+        ApplyGuiControlPlacement(options.placement);
         GuiThemeTokens tokens = Theme::Current();
         const float fontSize = options.fontSize > 0.0f ? options.fontSize : tokens.typography.control;
         const float outerSize = options.dotSize > 0.0f ? options.dotSize : tokens.control.indicator;
@@ -969,6 +971,29 @@ namespace GuiBase
     }
 
     // =========================================================================
+    // 设置行 Options/Ex：保留“行式布局”语义，placement 仅用于记录调用方意图
+    // =========================================================================
+    bool SettingsToggleRowEx(const char* label, bool* value, const GuiSettingsRowOptions& options)
+    {
+        (void)options;
+        return SettingsToggleRow(label, value);
+    }
+
+    bool SettingsSliderRowEx(const char* label, float* value, float vMin, float vMax,
+                             const char* format, const GuiSettingsRowOptions& options)
+    {
+        (void)options;
+        return SettingsSliderRow(label, value, vMin, vMax, format);
+    }
+
+    bool SettingsDropdownRowEx(const char* label, const char* const* items, int itemCount,
+                               int* selectedIndex, const GuiSettingsRowOptions& options)
+    {
+        (void)options;
+        return SettingsDropdownRow(label, items, itemCount, selectedIndex);
+    }
+
+    // =========================================================================
     // 按钮变体（EUI button.h:51-52/65/70：前置图标 / 禁用态 / 按压缩放）
     // 图标与文字作为一个整体在按钮内居中；禁用态整体降 alpha 且不响应交互
     // =========================================================================
@@ -1067,6 +1092,7 @@ namespace GuiBase
             return false;
         }
 
+        ApplyGuiControlPlacement(options.placement);
         GuiThemeTokens tokens = Theme::Current();
         const float width = 180.0f;
         const float height = 34.0f;

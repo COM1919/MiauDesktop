@@ -76,6 +76,20 @@ namespace
 
 void GuiBase::ProgressBarArc(const char* label, float progress, ImVec2 size, ImVec4 Color, ImVec4 bgColor, float thickness)
 {
+    GuiProgressArcOptions options;
+    options.color = Color;
+    options.bgColor = bgColor;
+    options.thickness = thickness;
+    ProgressBarArcEx(label, progress, size, options);
+}
+
+void GuiBase::ProgressBarArcEx(const char* label, float progress, ImVec2 size,
+                               const GuiProgressArcOptions& options)
+{
+    ApplyGuiControlPlacement(options.placement);
+    const ImVec4 Color = options.color;
+    const ImVec4 bgColor = options.bgColor;
+    const float thickness = options.thickness;
     ImGui::PushID(label);
     ImGuiID id = ImGui::GetID(label);
     ImGuiContext& g = *GImGui;
@@ -182,6 +196,13 @@ void GuiBase::ProgressBarArc(const char* label, float progress, ImVec2 size, ImV
 void GuiBase::GuiGauge(const char* label, float progress, const ImVec2& size,
                        GuiColor fillColor, const GuiGaugeOptions& options)
 {
+    GuiGaugeEx(label, progress, size, fillColor, options);
+}
+
+void GuiBase::GuiGaugeEx(const char* label, float progress, const ImVec2& size,
+                         GuiColor fillColor, const GuiGaugeOptions& options)
+{
+    ApplyGuiControlPlacement(options.placement);
     ImDrawList* drawList = ImGui::GetWindowDrawList();
     const ImVec2 cursor = ImGui::GetCursorScreenPos();
     const float value = std::clamp(progress, 0.0f, 1.0f);
@@ -820,8 +841,18 @@ namespace GuiBase
         return ShowShellFileDialog(true, options);
     }
 
+    GuiFileDialogResult GuiSaveFileDialogEx(const GuiFileDialogOptions& options)
+    {
+        return GuiSaveFileDialog(options);
+    }
+
     GuiFileDialogResult GuiSelectDirectoryDialog(const GuiFileDialogOptions& options)
     {
         return ShowShellFileDialog(false, options);
+    }
+
+    GuiFileDialogResult GuiSelectDirectoryDialogEx(const GuiFileDialogOptions& options)
+    {
+        return GuiSelectDirectoryDialog(options);
     }
 }

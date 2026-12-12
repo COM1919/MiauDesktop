@@ -535,6 +535,7 @@ namespace GuiBase
             return false;
         }
 
+        ApplyGuiControlPlacement(options.placement);
         const GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
 
         const ImVec2 pos = ImGui::GetCursorScreenPos();

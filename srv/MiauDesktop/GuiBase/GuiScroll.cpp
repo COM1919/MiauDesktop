@@ -396,12 +396,24 @@ namespace GuiBase
     bool GuiScrollBar(const char* label, float* offset, float viewportSize, float contentSize,
                       const ImVec2& size, bool horizontal, const GuiScrollStyle& style)
     {
+        GuiScrollBarOptions options;
+        options.horizontal = horizontal;
+        options.style = style;
+        return GuiScrollBarEx(label, offset, viewportSize, contentSize, size, options);
+    }
+
+    bool GuiScrollBarEx(const char* label, float* offset, float viewportSize, float contentSize,
+                        const ImVec2& size, const GuiScrollBarOptions& options)
+    {
         if (offset == nullptr || viewportSize <= 0.0f || contentSize <= viewportSize)
         {
             return false;
         }
 
+        ApplyGuiControlPlacement(options.placement);
         GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
+        const GuiScrollStyle& style = options.style;
+        const bool horizontal = options.horizontal;
 
         const float barWidth = (size.x > 0.0f) ? size.x : style.thickness;
         const float barHeight = (size.y > 0.0f) ? size.y : style.thickness;
@@ -430,11 +442,25 @@ namespace GuiBase
                             const GuiScrollStyle& style, ImGuiWindowFlags flags,
                             const GuiVirtualScrollOptions& scrollOptions)
     {
+        GuiScrollViewOptions options;
+        options.style = style;
+        options.flags = flags;
+        options.scrollOptions = scrollOptions;
+        return BeginGuiScrollViewEx(label, size, offset, options);
+    }
+
+    bool BeginGuiScrollViewEx(const char* label, const ImVec2& size, float* offset,
+                              const GuiScrollViewOptions& options)
+    {
         if (offset == nullptr || size.x <= 0.0f || size.y <= 0.0f)
         {
             return false;
         }
 
+        ApplyGuiControlPlacement(options.placement);
+        const GuiScrollStyle& style = options.style;
+        const ImGuiWindowFlags flags = options.flags;
+        const GuiVirtualScrollOptions& scrollOptions = options.scrollOptions;
         const ImVec2 pos = ImGui::GetCursorScreenPos();
         // 滚动条宽度 / 间隙 / 滚轮步进都可由 scrollOptions 覆盖（scrollview.h:38-40/83）
         const float barWidth = (scrollOptions.scrollbarWidth > 0.0f) ? scrollOptions.scrollbarWidth
@@ -561,11 +587,27 @@ namespace GuiBase
                                    const GuiScrollStyle& style,
                                    const GuiVirtualScrollOptions& scrollOptions)
     {
+        GuiVirtualListOptions options;
+        options.overscanRows = overscanRows;
+        options.style = style;
+        options.scrollOptions = scrollOptions;
+        return GuiVirtualListEx(label, size, itemCount, rowHeight, offset, options);
+    }
+
+    GuiVirtualRange GuiVirtualListEx(const char* label, const ImVec2& size, int itemCount,
+                                     float rowHeight, float* offset,
+                                     const GuiVirtualListOptions& options)
+    {
         GuiVirtualRange range;
         if (offset == nullptr || size.x <= 0.0f || size.y <= 0.0f)
         {
             return range;
         }
+
+        ApplyGuiControlPlacement(options.placement);
+        const GuiScrollStyle& style = options.style;
+        const GuiVirtualScrollOptions& scrollOptions = options.scrollOptions;
+        const float overscanRows = options.overscanRows;
 
         GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
 
@@ -738,11 +780,28 @@ namespace GuiBase
                                       float overscanRows, const GuiScrollStyle& style,
                                       const GuiVirtualScrollOptions& scrollOptions)
     {
+        GuiVirtualMasonryOptions options;
+        options.overscanRows = overscanRows;
+        options.style = style;
+        options.scrollOptions = scrollOptions;
+        return GuiVirtualMasonryEx(label, size, itemCount, columns, gap, offset, heightOf, options);
+    }
+
+    GuiMasonryRange GuiVirtualMasonryEx(const char* label, const ImVec2& size, int itemCount,
+                                        int columns, float gap, float* offset,
+                                        const std::function<float(int, float)>& heightOf,
+                                        const GuiVirtualMasonryOptions& options)
+    {
         GuiMasonryRange range;
         if (offset == nullptr || size.x <= 0.0f || size.y <= 0.0f)
         {
             return range;
         }
+
+        ApplyGuiControlPlacement(options.placement);
+        const GuiScrollStyle& style = options.style;
+        const GuiVirtualScrollOptions& scrollOptions = options.scrollOptions;
+        const float overscanRows = options.overscanRows;
 
         GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
 

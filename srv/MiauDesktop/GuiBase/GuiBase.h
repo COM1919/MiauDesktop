@@ -820,6 +820,22 @@ namespace GuiBase
     void DrawGuiProgress(ImDrawList* drawList, ImVec2 pos, ImVec2 size,
                          float value, GuiColor fillColor, GuiColor trackColor);
 
+    // 通用控件定位：position 为屏幕坐标；usePosition=false 时保持 ImGui 当前光标。
+    // Options/Ex 版本统一使用该结构，便于在 FlexItem / 绝对坐标布局中摆放控件。
+    struct GuiControlPlacement
+    {
+        ImVec2 position = ImVec2(0.0f, 0.0f);
+        bool usePosition = false;
+    };
+
+    inline void ApplyGuiControlPlacement(const GuiControlPlacement& placement)
+    {
+        if (placement.usePosition)
+        {
+            ImGui::SetCursorScreenPos(placement.position);
+        }
+    }
+
     // 进度条控件参数（对应 EUI-NEO progress.h 的 ProgressBuilder）
     struct GuiProgressOptions
     {
@@ -830,11 +846,13 @@ namespace GuiBase
         GuiColor fillColor = GuiColor(0.0f, 0.0f, 0.0f, 0.0f);          // alpha = 0 时使用主题 primary
         bool showLabel = false;      // 右侧显示百分比
         GuiTransition transition = GuiTransition::Make(0.18f, GuiEase::OutCubic);
+        GuiControlPlacement placement;
     };
 
     // 进度条控件：轨道 + 填充 + 帧率无关的值过渡（0..1）
     void GuiProgress(const char* label, float value,
                      const GuiProgressOptions& options = GuiProgressOptions());
+    void GuiProgressEx(const char* label, float value, const GuiProgressOptions& options);
 
     // 交互式图表控件参数（对应 EUI-NEO barchart/linechart/piechart 的 Builder：
     // 值过渡 / hover tooltip / 标签；尺寸 0 时取可用宽度）
@@ -845,6 +863,7 @@ namespace GuiBase
         bool showTooltip = true;
         bool animate = true;
         GuiTransition transition = GuiTransition::Make(0.24f, GuiEase::OutCubic);
+        GuiControlPlacement placement;
     };
 
     // 在 DrawGui* 绘制之上叠加 hover tooltip 与值过渡
@@ -862,6 +881,17 @@ namespace GuiBase
                      const GuiChartStyle& style = GuiChartStyle(),
                      const GuiChartOptions& options = GuiChartOptions());
 
+    void GuiBarChartEx(const char* label, const float* values, int count,
+                       const char* const* labels, const char* title,
+                       const GuiChartStyle& style, const GuiChartOptions& options);
+    void GuiLineChartEx(const char* label, const float* values, int count,
+                        const char* const* labels, const char* title,
+                        GuiLineStyle lineStyle, const GuiChartStyle& style,
+                        const GuiChartOptions& options);
+    void GuiPieChartEx(const char* label, const float* values, int count,
+                       const char* const* labels, const GuiChartStyle& style,
+                       const GuiChartOptions& options);
+
     // =========================================================================
     // 时钟控件（对应 EUI-NEO apps/clock 的模拟表盘 + 数字时间 + 日期）
     // =========================================================================
@@ -878,10 +908,12 @@ namespace GuiBase
         GuiColor handColor = GuiColor(0.0f, 0.0f, 0.0f, 0.0f);
         GuiColor accentColor = GuiColor(0.0f, 0.0f, 0.0f, 0.0f);
         GuiColor textColor = GuiColor(0.0f, 0.0f, 0.0f, 0.0f);
+        GuiControlPlacement placement;
     };
 
     void GuiClock(const char* label, const ImVec2& size = ImVec2(180.0f, 220.0f),
                   const GuiClockOptions& options = GuiClockOptions());
+    void GuiClockEx(const char* label, const ImVec2& size, const GuiClockOptions& options);
 
     // =========================================================================
     // 基础控件 + 纹理系统（GUIBase.cpp）
@@ -894,8 +926,17 @@ namespace GuiBase
     void DrawGlowBorder(ImVec2 min, ImVec2 max, ImU32 color, float thickness = 3.0f);
 
     // 弧形进度条（带动画插值）
+    struct GuiProgressArcOptions
+    {
+        ImVec4 color = ImVec4(0.0f, 0.0f, 0.0f, 0.0f);
+        ImVec4 bgColor = ImVec4(0.0f, 0.0f, 0.0f, 0.0f);
+        float thickness = 5.0f;
+        GuiControlPlacement placement;
+    };
     void ProgressBarArc(const char* label, float progress, ImVec2 size,
                         ImVec4 Color, ImVec4 bgColor, float thickness = 5.0f);
+    void ProgressBarArcEx(const char* label, float progress, ImVec2 size,
+                          const GuiProgressArcOptions& options);
 
     // 环形仪表盘参数（整圆，顶部起始顺时针）
     // 动画由调用方的 GuiAnimatedProgress 提供，本控件不做二次平滑
@@ -910,12 +951,15 @@ namespace GuiBase
         GuiColor trackColor = GuiColor(0.20f, 0.20f, 0.24f, 1.0f);
         GuiColor textColor = GuiColor(1.0f, 1.0f, 1.0f, 1.0f);
         GuiColor labelColor = GuiColor(0.55f, 0.55f, 0.60f, 1.0f);
+        GuiControlPlacement placement;
     };
 
     // 环形仪表盘：整圆轨道 + 顶部顺时针进度弧 + 中心百分比 + 底部标签
     // 以 Dummy 推进布局，可连续排列多个仪表盘（配合 SameLine）
     void GuiGauge(const char* label, float progress, const ImVec2& size,
                   GuiColor fillColor, const GuiGaugeOptions& options = GuiGaugeOptions());
+    void GuiGaugeEx(const char* label, float progress, const ImVec2& size,
+                    GuiColor fillColor, const GuiGaugeOptions& options);
 
     // 圆形按钮（圆角大按钮）
     struct GuiCircularButtonOptions
@@ -989,6 +1033,7 @@ namespace GuiBase
         GuiColor knobColor = GuiColor(0.0f, 0.0f, 0.0f, 0.0f);
         GuiColor textColor = GuiColor(0.0f, 0.0f, 0.0f, 0.0f);
         std::function<void()> onChange;
+        GuiControlPlacement placement;
     };
 
     // 键盘：方向键 ±1%，PageUp/PageDown ±10%，Home/End 到两端
@@ -1033,6 +1078,7 @@ namespace GuiBase
         GuiColor textColor = GuiColor(0.0f, 0.0f, 0.0f, 0.0f);
         GuiTransition transition = GuiTransition::Make(0.16f, GuiEase::OutCubic);
         std::function<void(bool)> onChange;
+        GuiControlPlacement placement;
     };
 
     struct GuiRadioOptions
@@ -1045,6 +1091,7 @@ namespace GuiBase
         GuiColor textColor = GuiColor(0.0f, 0.0f, 0.0f, 0.0f);
         GuiTransition transition = GuiTransition::Make(0.16f, GuiEase::OutCubic);
         std::function<void(bool)> onChange;
+        GuiControlPlacement placement;
     };
 
     bool GuiCheckboxEx(const char* label, bool* value,
@@ -1077,13 +1124,22 @@ namespace GuiBase
     // =========================================================================
 
     // 设置行：Toggle 开关
+    struct GuiSettingsRowOptions
+    {
+        GuiControlPlacement placement;
+    };
     bool SettingsToggleRow(const char* label, bool* value);
+    bool SettingsToggleRowEx(const char* label, bool* value, const GuiSettingsRowOptions& options);
     // 设置行：滑块
     bool SettingsSliderRow(const char* label, float* value, float vMin, float vMax,
                            const char* format = "%.2f");
+    bool SettingsSliderRowEx(const char* label, float* value, float vMin, float vMax,
+                             const char* format, const GuiSettingsRowOptions& options);
     // 设置行：下拉选择
     bool SettingsDropdownRow(const char* label, const char* const* items, int itemCount,
                              int* selectedIndex);
+    bool SettingsDropdownRowEx(const char* label, const char* const* items, int itemCount,
+                               int* selectedIndex, const GuiSettingsRowOptions& options);
 
     // =========================================================================
     // 导航与容器（GuiNavigation.cpp）
@@ -1091,8 +1147,16 @@ namespace GuiBase
     // =========================================================================
 
     // 标签页（返回 true 表示选中页变化）
+    struct GuiTabsOptions
+    {
+        float height = 40.0f;
+        bool disabled = false;
+        GuiControlPlacement placement;
+    };
     bool GuiTabs(const char* label, const char* const* tabs, int tabCount,
                  int* selectedIndex);
+    bool GuiTabsEx(const char* label, const char* const* tabs, int tabCount,
+                   int* selectedIndex, const GuiTabsOptions& options);
 
     // 轮播（左右箭头切换，返回 true 表示选中项变化）
     bool GuiCarousel(const char* label, const char* const* items, int itemCount,
@@ -1118,6 +1182,7 @@ namespace GuiBase
         std::function<void(const std::vector<float>&)> onColumnWidthsChange;
         // 行点击回调，参数为原始数据行号（排序 / 筛选不会改变其含义）
         std::function<void(std::size_t)> onRowClick;
+        GuiControlPlacement placement;
     };
 
     // 数据表格（EUI datatable 风格：表头 + 行 + 交替行背景，无交互的兼容入口）
@@ -1157,11 +1222,14 @@ namespace GuiBase
         bool bordersInnerV = false;        // 列间竖线
         bool scrollY = true;               // 垂直滚动
         bool padOuterX = true;             // 表格左右内边距
+        GuiControlPlacement placement;
     };
 
     // 开始表格；返回 false 时无需调用 EndGuiTable
     bool BeginGuiTable(const char* label, const GuiTableColumn* columns, int columnCount,
                        const GuiTableOptions& options = GuiTableOptions());
+    bool BeginGuiTableEx(const char* label, const GuiTableColumn* columns, int columnCount,
+                         const GuiTableOptions& options);
     void EndGuiTable();
 
     // 表头行（在 BeginGuiTable 之后、数据行之前调用）
@@ -1217,6 +1285,7 @@ namespace GuiBase
         float itemHeight = 30.0f;
         bool disabled = false;
         std::function<void(bool)> onOpenChange;
+        GuiControlPlacement placement;
     };
 
     bool GuiDropdownEx(const char* label, const char* const* items, int itemCount,
@@ -1233,6 +1302,7 @@ namespace GuiBase
         std::vector<GuiColor> swatches;   // 空 = 默认 8 色预设
         std::function<void(bool)> onOpenChange;
         std::function<void(const float*)> onChange;
+        GuiControlPlacement placement;
     };
 
     bool GuiColorPickerEx(const char* label, float color[4],
@@ -1247,13 +1317,21 @@ namespace GuiBase
         bool open = false;
         bool openUp = false;
         std::function<void(bool)> onOpenChange;
+        GuiControlPlacement placement;
     };
 
     bool GuiDatePickerEx(const char* label, int* year, int* month, int* day,
                          const GuiDatePickerOptions& options = GuiDatePickerOptions());
 
     // 时间选择器（返回 true 表示时间变化；minuteStep 为分钟步进，clamp 到 [1, 30]）
+    struct GuiTimePickerOptions
+    {
+        int minuteStep = 1;
+        GuiControlPlacement placement;
+    };
     bool GuiTimePicker(const char* label, int* hour, int* minute, int minuteStep = 1);
+    bool GuiTimePickerEx(const char* label, int* hour, int* minute,
+                         const GuiTimePickerOptions& options);
 
     // =========================================================================
     // 浮层与反馈（GuiOverlay.cpp）
@@ -1273,8 +1351,14 @@ namespace GuiBase
     bool GuiDialog(const char* title, bool* open, const char* content);
 
     // 右键菜单（返回 true 表示选中某项）
+    struct GuiContextMenuOptions
+    {
+        GuiControlPlacement placement; // 仅用于调用方显式定位（菜单仍以鼠标位置为准）
+    };
     bool GuiContextMenu(const char* label, const char* const* items, int itemCount,
                         int* selectedIndex);
+    bool GuiContextMenuEx(const char* label, const char* const* items, int itemCount,
+                          int* selectedIndex, const GuiContextMenuOptions& options);
 
     // 轻提示（短暂显示后自动消失）
     void GuiToast(const char* text, float duration = 2.0f);
@@ -1318,9 +1402,11 @@ namespace GuiBase
 
     // 系统保存文件对话框（支持建议文件名 / 默认扩展名 / 过滤器）
     GuiFileDialogResult GuiSaveFileDialog(const GuiFileDialogOptions& options = GuiFileDialogOptions());
+    GuiFileDialogResult GuiSaveFileDialogEx(const GuiFileDialogOptions& options);
 
     // 系统目录选择对话框（仅返回已存在的目录）
     GuiFileDialogResult GuiSelectDirectoryDialog(const GuiFileDialogOptions& options = GuiFileDialogOptions());
+    GuiFileDialogResult GuiSelectDirectoryDialogEx(const GuiFileDialogOptions& options);
 
     // =========================================================================
     // 滚动与虚拟化（GuiScroll.cpp）
@@ -1351,21 +1437,39 @@ namespace GuiBase
         float scrollbarGap = 4.0f;    // 滚动条与内容之间的间隙
         std::function<void()> onEndReached; // 触底回调（virtualmasonry.h:47）
         float endReachedThreshold = 1.0f;   // 距底部多少个视口高度时触发
+        GuiControlPlacement placement;
     };
 
     // 独立滚动条：offset 为滚动偏移（自动 clamp 到 [0, contentSize - viewportSize]）
     // size 为滚动条自身占位尺寸（宽/高其一为 0 时取 style.thickness）
     // 返回 true 表示 offset 本帧发生了变化
+    struct GuiScrollBarOptions
+    {
+        GuiScrollStyle style = GuiScrollStyle();
+        bool horizontal = false;
+        GuiControlPlacement placement;
+    };
     bool GuiScrollBar(const char* label, float* offset, float viewportSize, float contentSize,
                       const ImVec2& size, bool horizontal = false,
                       const GuiScrollStyle& style = GuiScrollStyle());
+    bool GuiScrollBarEx(const char* label, float* offset, float viewportSize, float contentSize,
+                        const ImVec2& size, const GuiScrollBarOptions& options);
 
     // 滚动视图：Begin 内可放任意 ImGui 控件，End 时按内容高度绘制滚动条并 clamp offset
     // offset 为调用方持有的滚动偏移；返回 false 表示内容不可见，此时仍需调用 End
+    struct GuiScrollViewOptions
+    {
+        GuiScrollStyle style = GuiScrollStyle();
+        ImGuiWindowFlags flags = 0;
+        GuiVirtualScrollOptions scrollOptions = GuiVirtualScrollOptions();
+        GuiControlPlacement placement;
+    };
     bool BeginGuiScrollView(const char* label, const ImVec2& size, float* offset,
                             const GuiScrollStyle& style = GuiScrollStyle(),
                             ImGuiWindowFlags flags = 0,
                             const GuiVirtualScrollOptions& scrollOptions = GuiVirtualScrollOptions());
+    bool BeginGuiScrollViewEx(const char* label, const ImVec2& size, float* offset,
+                              const GuiScrollViewOptions& options);
     void EndGuiScrollView();
 
     // 虚拟列表可见区间：first/last 为闭区间行索引，min/max 为视口屏幕矩形
@@ -1379,10 +1483,20 @@ namespace GuiBase
     };
 
     // 固定行高虚拟列表：提交滚动/滚轮交互并返回可见区间（last < first 表示无可见行）
+    struct GuiVirtualListOptions
+    {
+        float overscanRows = 2.0f;
+        GuiScrollStyle style = GuiScrollStyle();
+        GuiVirtualScrollOptions scrollOptions = GuiVirtualScrollOptions();
+        GuiControlPlacement placement;
+    };
     GuiVirtualRange GuiVirtualList(const char* label, const ImVec2& size, int itemCount,
                                    float rowHeight, float* offset, float overscanRows = 2.0f,
                                    const GuiScrollStyle& style = GuiScrollStyle(),
                                    const GuiVirtualScrollOptions& scrollOptions = GuiVirtualScrollOptions());
+    GuiVirtualRange GuiVirtualListEx(const char* label, const ImVec2& size, int itemCount,
+                                     float rowHeight, float* offset,
+                                     const GuiVirtualListOptions& options);
 
     // 虚拟列表行：绘制行背景 + 命中检测，返回是否被点击
     bool GuiVirtualListRow(const char* label, const GuiVirtualRange& range, int index,
@@ -1400,12 +1514,23 @@ namespace GuiBase
 
     // 多列虚拟瀑布流：heightOf(index, columnWidth) 返回该 cell 的高度
     // 列高前缀在 itemCount / columns / gap 变化时才重算，其余帧 O(可见项)
+    struct GuiVirtualMasonryOptions
+    {
+        float overscanRows = 1.0f;
+        GuiScrollStyle style = GuiScrollStyle();
+        GuiVirtualScrollOptions scrollOptions = GuiVirtualScrollOptions();
+        GuiControlPlacement placement;
+    };
     GuiMasonryRange GuiVirtualMasonry(const char* label, const ImVec2& size, int itemCount,
                                       int columns, float gap, float* offset,
                                       const std::function<float(int, float)>& heightOf,
                                       float overscanRows = 1.0f,
                                       const GuiScrollStyle& style = GuiScrollStyle(),
                                       const GuiVirtualScrollOptions& scrollOptions = GuiVirtualScrollOptions());
+    GuiMasonryRange GuiVirtualMasonryEx(const char* label, const ImVec2& size, int itemCount,
+                                        int columns, float gap, float* offset,
+                                        const std::function<float(int, float)>& heightOf,
+                                        const GuiVirtualMasonryOptions& options);
 
     // 瀑布流 cell：矩形取自上一次 GuiVirtualMasonry 的布局缓存，返回是否被点击
     bool GuiVirtualMasonryCell(const char* label, int index, bool selected = false);
@@ -1436,11 +1561,14 @@ namespace GuiBase
         const char* footerIcon = nullptr;
         bool* footerClicked = nullptr; // 输出：footer 按钮本帧是否被点击
         bool dark = true;              // 取暗色 / 亮色主题令牌
+        GuiControlPlacement placement;
     };
 
     // 顶部导航栏：返回 true 表示选中项变化（*selectedIndex 同步更新）
     bool GuiNavbar(const char* label, const GuiNavbarItem* items, int itemCount,
                    int* selectedIndex, const GuiNavbarOptions& options = GuiNavbarOptions());
+    bool GuiNavbarEx(const char* label, const GuiNavbarItem* items, int itemCount,
+                     int* selectedIndex, const GuiNavbarOptions& options);
 
     // 右侧抽屉配置
     struct GuiSidebarOptions
@@ -1452,15 +1580,24 @@ namespace GuiBase
         const char* eyebrow = nullptr;
         float duration = 0.24f; // 滑入/滑出时长（秒）
         bool dark = true;
+        GuiControlPlacement placement;
     };
 
     // 右侧抽屉：content 为抽屉内部内容回调，返回 true 表示 open 被本帧改变
     bool GuiSidebar(const char* label, bool* open, const GuiSidebarOptions& options = GuiSidebarOptions(),
                     const std::function<void()>& content = nullptr);
+    bool GuiSidebarEx(const char* label, bool* open, const GuiSidebarOptions& options,
+                      const std::function<void()>& content);
 
     // 面板容器：绘制 Card 背景并把光标/裁剪推进到内容区（与 EndGuiPanel 配对）
+    struct GuiPanelOptions
+    {
+        GuiCardStyle style = GuiCardStyle();
+        GuiControlPlacement placement;
+    };
     bool BeginGuiPanel(const char* label, const ImVec2& size,
                        const GuiCardStyle& style = GuiCardStyle());
+    bool BeginGuiPanelEx(const char* label, const ImVec2& size, const GuiPanelOptions& options);
     void EndGuiPanel();
 
     // =========================================================================
@@ -1481,12 +1618,14 @@ namespace GuiBase
         float estimatedHeight = 0.0f;            // 自适应高度首帧的占位高度（0 = 自动估计）
         bool clipContent = true;
         GuiTransition transition = GuiTransition::Make(0.18f, GuiEase::OutCubic);
+        GuiControlPlacement placement;
     };
 
     // 开始 Card；返回 false 表示内容区不可见（仍需调用 EndGuiCard）
     // size.y <= 0 或 wrapContentHeight 时，Card 高度由上一帧测得的内容高度决定
     bool BeginGuiCard(const char* label, const ImVec2& size,
                       const GuiCardOptions& options = GuiCardOptions());
+    bool BeginGuiCardEx(const char* label, const ImVec2& size, const GuiCardOptions& options);
     void EndGuiCard();
 
     // 布局调试样式：外框 / 内边距 / 内容区 / 标签
@@ -1508,9 +1647,16 @@ namespace GuiBase
     };
 
     // 布局调试覆盖层：外框 + inset 内边距 + 内容区描边 + 尺寸标签
+    struct GuiLayoutDebugOptions
+    {
+        GuiLayoutDebugStyle style = GuiLayoutDebugStyle();
+        GuiControlPlacement placement;
+    };
     void GuiLayoutDebugOverlay(const char* label, const ImVec2& size, float inset,
                                const char* text = nullptr,
                                const GuiLayoutDebugStyle& style = GuiLayoutDebugStyle());
+    void GuiLayoutDebugOverlayEx(const char* label, const ImVec2& size, float inset,
+                                 const char* text, const GuiLayoutDebugOptions& options);
 
     // =========================================================================
     // 基础元素（GuiElement.cpp）
@@ -1601,12 +1747,16 @@ namespace GuiBase
         std::function<void(float, float)> onDrag;      // 拖拽（累计位移 dx, dy）
         std::function<void(float)> onScroll;           // 滚轮（单位：格）
         bool acceptRightButton = false;                // 是否接受右键（acceptedButtons）
+        GuiControlPlacement placement;
     };
 
     // 鼠标区域原语：hover 时设置鼠标指针，可选背景与 tooltip，返回是否被点击
     bool GuiMouseArea(const char* label, const ImVec2& size,
                       const GuiMouseAreaOptions& options = GuiMouseAreaOptions(),
                       const std::function<void()>& onClick = nullptr);
+    bool GuiMouseAreaEx(const char* label, const ImVec2& size,
+                        const GuiMouseAreaOptions& options,
+                        const std::function<void()>& onClick);
 
     // =========================================================================
     // workshop 实验组件（GuiWorkshop.cpp）
@@ -1675,6 +1825,7 @@ namespace GuiBase
         int bitWidth = 0;            // >0：按位宽补零（2/8/16 进制）
         bool showBasePrefix = false; // 0b / 0o / 0x 前缀
         bool uppercase = false;      // 十六进制大写
+        GuiControlPlacement placement;
     };
     bool GuiStepperEx(const char* label, int* value, const GuiStepperOptions& options);
 
@@ -1695,6 +1846,7 @@ namespace GuiBase
         std::function<void()> onEnter;         // 单行：回车提交
         std::function<void(bool)> onFocus;     // 焦点变化
         std::function<void(const std::string&)> onChange; // 每次编辑后回调
+        GuiControlPlacement placement;
     };
     bool GuiInputTextEx(const char* label, std::string* value, const ImVec2& size = ImVec2(0.0f, 0.0f),
                         const GuiInputOptions& options = GuiInputOptions());
@@ -1707,6 +1859,7 @@ namespace GuiBase
         std::function<void()> content;       // 自定义内容（替代纯文本消息）
         std::function<void()> onPrimary;
         std::function<void()> onSecondary;
+        GuiControlPlacement placement;
     };
     bool GuiDialogEx(const char* title, bool* open, const char* message,
                      const GuiDialogOptions& options = GuiDialogOptions());
@@ -1720,8 +1873,14 @@ namespace GuiBase
         int value = -1;                        // 叶子项返回值
     };
     // 返回 true 表示选中了某个叶子项；*selectedValue 为其 value
+    struct GuiContextMenuTreeOptions
+    {
+        GuiControlPlacement placement;
+    };
     bool GuiContextMenuTree(const char* label, const GuiMenuItem* items, int itemCount,
                             int* selectedValue);
+    bool GuiContextMenuTreeEx(const char* label, const GuiMenuItem* items, int itemCount,
+                              int* selectedValue, const GuiContextMenuTreeOptions& options);
 
     // --- Toast 变体（GuiOverlay.cpp，对应 toast.h:52-55/65-66）---
     struct GuiToastOptions
@@ -1744,6 +1903,13 @@ namespace GuiBase
     void GuiTooltipFor(const char* sourceId, const char* text,
                        const ImVec2& anchor = ImVec2(-1.0f, -1.0f),
                        const ImVec2& bounds = ImVec2(0.0f, 0.0f));
+    struct GuiTooltipForOptions
+    {
+        ImVec2 anchor = ImVec2(-1.0f, -1.0f);
+        ImVec2 bounds = ImVec2(0.0f, 0.0f);
+    };
+    void GuiTooltipForEx(const char* sourceId, const char* text,
+                         const GuiTooltipForOptions& options);
 
     // --- 轮播图文项（GuiNavigation.cpp，对应 carousel.h:58/65-67）---
     struct GuiCarouselItem
@@ -1758,6 +1924,7 @@ namespace GuiBase
         float overlap = 0.26f;        // 相邻卡片重叠比例（clamp 到 0~0.6）
         float parallax = 0.35f;       // 左右卡片的缩小比例（0 表示不缩）
         float duration = 0.24f;       // 切页动画时长（秒），越小收敛越快
+        GuiControlPlacement placement;
     };
     bool GuiCarouselEx(const char* label, const GuiCarouselItem* items, int itemCount,
                        int* selectedIndex, float width, float height,
@@ -1833,6 +2000,7 @@ namespace GuiBase
         bool autoPlay = false;
         bool background = true;   // 是否绘制背景遮罩
         bool tilt = false;        // 侧边卡片是否带轻微倾斜
+        GuiControlPlacement placement;
     };
     bool GuiCardSliderEx(const char* label, const Texture2D* textures, const char* const* titles,
                          const char* const* subtitles, int count, int* selectedIndex,

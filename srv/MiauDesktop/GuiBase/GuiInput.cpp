@@ -268,6 +268,7 @@ namespace GuiBase
     bool GuiDropdownEx(const char* label, const char* const* items, int itemCount,
                        int* selectedIndex, const GuiDropdownOptions& options)
     {
+        ApplyGuiControlPlacement(options.placement);
         GuiThemeTokens tokens = Theme::Current();
         bool changed = false;
 
@@ -516,6 +517,7 @@ namespace GuiBase
             return false;
         }
 
+        ApplyGuiControlPlacement(options.placement);
         GuiThemeTokens tokens = Theme::Current();
         bool changed = false;
         ImGui::PushID(label);
@@ -835,6 +837,7 @@ namespace GuiBase
             return false;
         }
 
+        ApplyGuiControlPlacement(options.placement);
         GuiThemeTokens tokens = Theme::Current();
         bool changed = false;
         ImGui::PushID(label);
@@ -1163,13 +1166,23 @@ namespace GuiBase
     // 跨 60 分钟自动进位或借位到小时，值发生变化时返回 true
     bool GuiTimePicker(const char* label, int* hour, int* minute, int minuteStep)
     {
+        GuiTimePickerOptions options;
+        options.minuteStep = minuteStep;
+        return GuiTimePickerEx(label, hour, minute, options);
+    }
+
+    bool GuiTimePickerEx(const char* label, int* hour, int* minute,
+                         const GuiTimePickerOptions& options)
+    {
         if (hour == nullptr || minute == nullptr)
         {
             return false;
         }
 
+        ApplyGuiControlPlacement(options.placement);
+
         GuiThemeTokens tokens = Theme::Current();
-        const int safeMinuteStep = std::clamp(minuteStep, 1, 30); // timepicker.h:66 的分钟步进范围
+        const int safeMinuteStep = std::clamp(options.minuteStep, 1, 30); // timepicker.h:66 的分钟步进范围
         bool changed = false;
 
         ImGui::PushID(label);
@@ -1230,6 +1243,7 @@ namespace GuiBase
             return false;
         }
 
+        ApplyGuiControlPlacement(options.placement);
         GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
         const float width = size.x > 0.0f ? size.x : 220.0f;
         const float inset = std::max(0.0f, options.inset);

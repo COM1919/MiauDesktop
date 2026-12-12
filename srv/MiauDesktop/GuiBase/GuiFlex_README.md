@@ -92,9 +92,52 @@ FlexItem 内部可以继续 `BeginFlex`。内层 Flex 使用当前 item 的矩�
 - 容器自身不支持滚动；如需要滚动，可在 Flex 外层套 `BeginGuiScrollView` 或
   `BeginChild`，或后续增加 `FlexConfig::scroll`。
 - Yoga 配置与静态快照为进程级；窗口关闭后的快照会在状态数超过阈值且 600 帧未使用时清理。
-- 控件 Options/Ex 迁移为分阶段进行：本阶段已完成 Button / PillButton / Switch /
-  Segmented / CircularButton / Text / Image / Markdown / Tooltip / Workshop 控件；
-  其余控件（Slider / Checkbox / Radio / Input / Dropdown / ColorPicker / DatePicker /
-  TimePicker / Tabs / Carousel / Table / Datatable / Navbar / Sidebar / Card / Charts /
-  Clock / Scroll / VirtualList / Masonry / Dialog / Toast / ContextMenu 等）
-  保留原 API，部分已有 Options/Ex，但尚未统一为“原签名 → Ex”的内部转发。
+
+## 6. 控件 Options/Ex 迁移状态
+
+所有面向用户交互/展示的 GuiBase 控件现在都具备 Options 或 Ex 入口，并通过
+`GuiControlPlacement`（`position` + `usePosition`）支持绝对定位；已有尺寸字段的
+控件同时支持通过 Options 调整尺寸。
+
+迁移方式分为三类：
+
+1. **原签名 → Ex 内部转发**：`GuiButton` / `GuiPillButton` / `CircularButton` /
+   `GuiSliderFloat/Int` / `GuiSwitch` / `GuiCheckbox` / `GuiRadio` /
+   `GuiSegmented` / `GuiTabs` / `GuiTimePicker` / `GuiDropdown` /
+   `GuiColorPicker` / `GuiDatePicker` / `GuiContextMenu` / `GuiScrollBar` /
+   `BeginGuiScrollView` / `GuiVirtualList` / `GuiVirtualMasonry` /
+   `GuiProgress` / `GuiBarChart` / `GuiLineChart` / `GuiPieChart` /
+   `GuiClock` / `GuiGauge` / `ProgressBarArc` / `GuiLayoutDebugOverlay`。
+2. **Ex 增量封装（原函数仍是既有实现）**：`GuiText` / `GuiImage` / `GuiMarkdown` /
+   `GuiTooltip` / `GuiTooltipFor` / `GuiMouseArea` / Workshop 控件 /
+   `GuiNavbar` / `GuiSidebar` / `BeginGuiCard` / `BeginGuiPanel` /
+   `BeginGuiTable` / `Settings*Row` / 文件对话框。
+3. **语义不同，保留双入口**：`GuiCarousel`（纯文字项）与 `GuiCarouselEx`
+   （图文卡片项）；`GuiDialog`/`GuiToast` 的原始纯文本入口与 Options/Ex 版本；
+   `GuiStepper` 原尺寸 140×36 与 `GuiStepperEx` 的 180×34 视觉差异。
+
+覆盖范围：
+
+- 按钮类：`GuiButton` / `GuiPillButton` / `CircularButton` / `GuiButtonEx(Options)`
+- 输入类：`GuiSliderFloat/Int` / `GuiSwitch` / `GuiCheckbox` / `GuiRadio` /
+  `GuiSegmented` / `GuiStepper` / `GuiInputTextEx` / `GuiDropdown` /
+  `GuiColorPicker` / `GuiDatePicker` / `GuiTimePicker`
+- 导航/容器：`GuiTabs` / `GuiCarouselEx` / `GuiNavbarEx` / `GuiSidebarEx` /
+  `BeginGuiCardEx` / `BeginGuiPanelEx` / `BeginGuiTableEx` / `GuiLayoutDebugOverlayEx`
+- 数据/图表：`GuiDatatableEx` / `GuiTable*` / `GuiProgressEx` / `GuiBarChartEx` /
+  `GuiLineChartEx` / `GuiPieChartEx` / `GuiClockEx` / `GuiGaugeEx`
+- 文本/元素：`GuiTextEx` / `GuiImageEx` / `GuiMarkdownEx` / `GuiMouseAreaEx` /
+  `GuiTooltipEx` / `GuiTooltipForEx`
+- 滚动/虚拟化：`GuiScrollBarEx` / `BeginGuiScrollViewEx` / `GuiVirtualListEx` /
+  `GuiVirtualMasonryEx`
+- 浮层/杂项：`GuiContextMenuEx` / `GuiContextMenuTreeEx` / `GuiDialogEx` /
+  `GuiToastEx` / `GuiSaveFileDialogEx` / `GuiSelectDirectoryDialogEx` /
+  `GuiHeartSwitchEx` / `GuiNeumorphicButtonEx` / `GuiTiltCardEx` /
+  `SettingsToggleRowEx` / `SettingsSliderRowEx` / `SettingsDropdownRowEx`
+
+说明：
+
+- `Settings*Row` 是“整行式”布局，`placement` 会被行内强制复位逻辑覆盖，
+  仅保留参数以统一调用形式。
+- 右键菜单/对话框/Toast 的锚点由鼠标或屏幕中心决定，`placement` 不参与其几何计算。
+- 这些入口都保持旧调用兼容；需要位置/尺寸/更多参数时改用对应 Ex。

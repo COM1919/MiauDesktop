@@ -563,6 +563,13 @@ namespace GuiBase
     // InvisibleButton 承担命中检测，可选背景在 hover 时向白色混合 0.10；
     // hover 且未禁用时设置鼠标指针与 tooltip，点击且未禁用时触发回调
     // =========================================================================
+    bool GuiMouseAreaEx(const char* label, const ImVec2& size,
+                        const GuiMouseAreaOptions& options,
+                        const std::function<void()>& onClick)
+    {
+        return GuiMouseArea(label, size, options, onClick);
+    }
+
     bool GuiMouseArea(const char* label, const ImVec2& size,
                       const GuiMouseAreaOptions& options,
                       const std::function<void()>& onClick)
@@ -572,6 +579,7 @@ namespace GuiBase
             return false;
         }
 
+        ApplyGuiControlPlacement(options.placement);
         const ImVec2 pos = ImGui::GetCursorScreenPos();
         const ImVec2 maxPos(pos.x + size.x, pos.y + size.y);
         const float rounding = std::max(0.0f, options.rounding);

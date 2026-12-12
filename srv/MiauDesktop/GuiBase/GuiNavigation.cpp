@@ -17,10 +17,18 @@ namespace GuiBase
     // =========================================================================
     bool GuiTabs(const char* label, const char* const* tabs, int tabCount, int* selectedIndex)
     {
+        return GuiTabsEx(label, tabs, tabCount, selectedIndex, GuiTabsOptions());
+    }
+
+    bool GuiTabsEx(const char* label, const char* const* tabs, int tabCount,
+                   int* selectedIndex, const GuiTabsOptions& options)
+    {
         if (tabs == nullptr || tabCount <= 0 || selectedIndex == nullptr)
         {
             return false;
         }
+
+        ApplyGuiControlPlacement(options.placement);
 
         GuiThemeTokens tokens = Theme::Current();
         ImGui::PushID(label);
@@ -28,7 +36,7 @@ namespace GuiBase
         ImDrawList* drawList = ImGui::GetWindowDrawList();
         const ImVec2 cursor = ImGui::GetCursorScreenPos();
         const float totalWidth = ImGui::GetContentRegionAvail().x;
-        const float tabHeight = 40.0f;
+        const float tabHeight = std::max(1.0f, options.height);
         const float tabWidth = totalWidth / static_cast<float>(tabCount);
         const float textAlpha = 0.66f;
         const float indicatorHeight = 3.0f;
@@ -56,7 +64,7 @@ namespace GuiBase
             const bool hovered = ImGui::IsItemHovered();
             ImGui::PopID();
 
-            if (clicked && index != newIndex)
+            if (clicked && !options.disabled && index != newIndex)
             {
                 newIndex = index;
                 changed = true;
@@ -516,6 +524,7 @@ namespace GuiBase
             return;
         }
 
+        ApplyGuiControlPlacement(options.placement);
         const GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
         const float headerHeight = 40.0f;
         const float rowHeight = std::max(1.0f, options.rowHeight);
@@ -788,6 +797,7 @@ namespace GuiBase
             return false;
         }
 
+        ApplyGuiControlPlacement(options.placement);
         const GuiThemeTokens tokens = Theme::Current(); // 每帧仅取一次令牌
         const ImVec2 pos = ImGui::GetCursorScreenPos();
         const ImVec2 maxPos(pos.x + width, pos.y + height);
@@ -1099,6 +1109,12 @@ namespace GuiBase
     // 单元格内容由调用方用 GuiText / GuiImage / GuiTableCellProgress 自绘。
     // 列索引统一按「可见列序号」编号（跳过 visible=false 的列）。
     // =========================================================================
+    bool BeginGuiTableEx(const char* label, const GuiTableColumn* columns, int columnCount,
+                         const GuiTableOptions& options)
+    {
+        return BeginGuiTable(label, columns, columnCount, options);
+    }
+
     bool BeginGuiTable(const char* label, const GuiTableColumn* columns, int columnCount,
                        const GuiTableOptions& options)
     {
@@ -1106,6 +1122,8 @@ namespace GuiBase
         {
             return false;
         }
+
+        ApplyGuiControlPlacement(options.placement);
 
         int visibleCount = 0;
         for (int index = 0; index < columnCount; ++index)
