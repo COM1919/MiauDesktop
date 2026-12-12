@@ -140,6 +140,7 @@ namespace
         ImGuiID key = 0;
         int lastFrame = -1;
         bool hasLayout = false;
+        ImVec2 containerPos = ImVec2(0.0f, 0.0f);
         ImVec2 containerSize = ImVec2(0.0f, 0.0f);
         float intrinsicWidth = 0.0f; // 内容固有宽度，用于 AlwaysAutoResize 窗口稳定布局
         std::vector<FlexRect> rects;
@@ -627,6 +628,21 @@ namespace
             {
                 context.hasCachedLayout = true;
                 context.cachedRects = state->rects;
+
+                // 快照存的是屏幕坐标；容器位置变化（滚动 / 上方内容增删）时
+                // 必须整体平移，否则 item 会停留在旧位置，而 EndFlex 已从新位置推进光标。
+                const ImVec2 delta(context.containerPos.x - state->containerPos.x,
+                                   context.containerPos.y - state->containerPos.y);
+                if (std::fabs(delta.x) > 0.5f || std::fabs(delta.y) > 0.5f)
+                {
+                    for (FlexRect& rect : context.cachedRects)
+                    {
+                        rect.min.x += delta.x;
+                        rect.min.y += delta.y;
+                        rect.max.x += delta.x;
+                        rect.max.y += delta.y;
+                    }
+                }
             }
         }
         const float cachedHeight = (context.hasCachedLayout) ? state->containerSize.y : 0.0f;
@@ -760,7 +776,8 @@ namespace
             const ImVec2 lastMax = ImGui::GetItemRectMax();
             ImVec2 contentMax = cursor;
             if (lastMax.x >= lastMin.x && lastMax.y >= lastMin.y &&
-                lastMin.x >= record.rect.min.x - 0.5f && lastMin.y >= record.rect.min.y - 0.5f)
+                lastMin.x >= record.rect.min.x - 0.5f && lastMin.y >= record.rect.min.y - 0.5f &&
+                lastMin.x <= record.rect.max.x + 0.5f && lastMin.y <= record.rect.max.y + 0.5f)
             {
                 contentMax.x = std::max(contentMax.x, lastMax.x);
                 contentMax.y = std::max(contentMax.y, lastMax.y);
@@ -909,6 +926,7 @@ namespace
         state.key = context.stateKey;
         state.lastFrame = ImGui::GetFrameCount();
         state.hasLayout = true;
+        state.containerPos = context.containerPos;
         state.containerSize = ImVec2(rootWidth, rootHeight);
         state.intrinsicWidth = intrinsicWidth;
         state.rects = std::move(nextRects);
@@ -929,9 +947,29 @@ namespace
             }
         }
 
-        // 推进 ImGui 光标到容器底部（使用本次计算出的真实高度）。
+        // 推进 ImGui 光标到容器底部。
+        // 显式高度以配置值为准；自动高度以 item 实际底部为准，避免 Yoga 根节点
+        // 高度异常时把后续控件推到窗口底部（并在下一帧固化）。
+        float advanceHeight = context.containerSize.y;
+        if (autoHeight)
+        {
+            if (context.items.empty())
+            {
+                advanceHeight = rootHeight;
+            }
+            else
+            {
+                float itemBottom = 0.0f;
+                for (const FlexRect& rect : state.rects)
+                {
+                    itemBottom = std::max(itemBottom, rect.max.y - context.containerPos.y);
+                }
+                advanceHeight = itemBottom + std::max(0.0f, config.padding.bottom);
+            }
+        }
+        advanceHeight = std::max(1.0f, advanceHeight);
         ImGui::SetCursorScreenPos(ImVec2(context.containerPos.x,
-                                          context.containerPos.y + rootHeight));
+                                          context.containerPos.y + advanceHeight));
 
         YGNodeFreeRecursive(root);
         ImGui::PopID();
