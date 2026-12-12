@@ -182,6 +182,10 @@ namespace GuiBase
         // Auto / FitContent 轴的显式测量。只在需要自适应尺寸时调用。
         FlexMeasureFn measure = nullptr;
 
+        // 没有显式 measure 时，是否用 item 内 ImGui 内容的实际矩形作为兜底测量。
+        // 适合 Button/Checkbox 等固定尺寸控件；复杂 DrawList / 自绘内容建议关闭并显式 measure。
+        bool autoMeasureContent = true;
+
         // 首帧（还没有测量缓存）的占位尺寸，避免 0 尺寸或无穷大。
         ImVec2 estimatedSize = ImVec2(0.0f, 0.0f);
 

@@ -56,24 +56,31 @@ ImGui::Text("普通 ImGui 内容");
 - `EndFlex` 构建 Yoga 树 → `YGNodeCalculateLayout` → 读取每个 child 的绝对矩形 →
   写入持久化快照 → `YGNodeFreeRecursive` 释放节点 → 光标推进到容器底部。
 - **下一帧** `BeginFlex / FlexItem` 使用上一帧快照定位。
-- item 的 `Auto / FitContent` 尺寸来自显式 `measure` 回调；回调结果在下一帧作为
-  Yoga measure func 的内容尺寸使用。首帧没有缓存时使用 `estimatedSize` 占位，
-  允许短暂重叠。
+- item 的 `Auto / FitContent` 尺寸优先来自显式 `measure` 回调；没有 measure 时，
+  默认用 item 内最后一个 ImGui item 的矩形 + 光标作为兜底测量（`autoMeasureContent`，
+  默认开启），结果同样在下一帧作为 Yoga measure func 的内容尺寸使用。首帧使用
+  `estimatedSize` / 兜底占位，允许短暂重叠。
+- `AlwaysAutoResize` 窗口会用上一帧的固有宽度/内容高度兜底，避免“百分比宽度 →
+  窗口尺寸 → 可用宽度”的逐帧反馈抖动；百分比高度在该类窗口中按内容高度处理。
 - 百分比尺寸相对父容器内容区；百分比高度要求容器有确定高度（与 CSS 一致）。
 - `margin` 支持 px / 百分比 / auto；`flexGrow / flexShrink / flexBasis /
   min/maxWidth / min/maxHeight / alignSelf / flexWrap / alignContent` 均已映射到 Yoga。
 
-### 为什么不在 EndFlexItem 里直接测量 ImGui 内容？
+### 为什么不在 Yoga 回调里直接测量 ImGui 内容？
 
 ImGui 控件是“调用时才绘制/提交 ID/推进光标”的，不能在 Yoga 的回调里再调用一遍。
-因此 Auto/FitContent 使用显式 `measure`，不依赖上一帧 ImGui 矩形。这样对复杂
-DrawList 控件更可控。
-
-常用辅助：
+`measure` 回调在 `EndFlexItem` 之后、`EndFlex` 之前执行，只做尺寸计算；`autoMeasureContent`
+则读取 item 内已经提交的 ImGui 内容矩形。两者都不会在 Yoga 的计算过程中重入 ImGui 控件。
 
 ```cpp
+// 显式 measure（推荐给文本、图片、复杂自绘）
 item.measure = GuiBase::FlexMeasureSize(ImVec2(120, 32)); // 固定尺寸
 item.measure = GuiBase::FlexMeasureText("一段会自动换行的文字", 240.0f); // 文本
+
+// 普通 Button / Checkbox / GuiBase 控件：默认 autoMeasureContent 即可
+// 复杂 DrawList 内容如果测量不稳，可关闭兜底并显式 measure：
+item.autoMeasureContent = false;
+item.measure = GuiBase::FlexMeasureSize(ImVec2(120, 32));
 ```
 
 ## 4. 嵌套
@@ -83,8 +90,9 @@ FlexItem 内部可以继续 `BeginFlex`。内层 Flex 使用当前 item 的矩�
 
 ## 5. 限制与后续可补全
 
-- `Auto` 但没有 `measure` 的 item 宽度/高度为 0（或 `estimatedSize`），不会自动探测内容。
-  这是刻意的：避免首帧/复杂 DrawList 测量不稳定。
+- `autoMeasureContent` 的兜底基于“最后一个 ImGui item 的矩形 + 当前光标”：
+  多行内容中如果第一行明显比最后一行宽，宽度可能先被低估，下一帧再增长。
+  对复杂自绘/多行文本，建议关闭兜底并显式 `measure`。
 - `measure` 回调只拿到容器可用宽高与上一帧 item 尺寸；行内剩余宽度等更精细的约束
   需要调用方自行传入 `wrapWidth` 或扩展 `FlexMeasureInput`。
 - 首帧使用顺序 fallback 布局；`RowReverse / ColumnReverse` 的首帧 fallback 未做

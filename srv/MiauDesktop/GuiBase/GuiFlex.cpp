@@ -141,6 +141,7 @@ namespace
         int lastFrame = -1;
         bool hasLayout = false;
         ImVec2 containerSize = ImVec2(0.0f, 0.0f);
+        float intrinsicWidth = 0.0f; // 内容固有宽度，用于 AlwaysAutoResize 窗口稳定布局
         std::vector<FlexRect> rects;
     };
 
@@ -386,8 +387,18 @@ namespace
         return std::max(1.0f, availableWidth);
     }
 
-    float ResolveContainerHeight(const FlexConfig& config, float availableHeight, float cachedHeight)
+    float ResolveContainerHeight(const FlexConfig& config, float availableHeight, float cachedHeight,
+                                 bool autoResize)
     {
+        // AlwaysAutoResize 窗口没有稳定的“可用高度”；百分比高度会形成反馈环，
+        // 这里按内容高度处理，避免 EndFlex 把后续控件推来推去。
+        if (autoResize && config.height.unit == FlexLength::Unit::Percent)
+        {
+            if (cachedHeight > 0.0f) return cachedHeight;
+            if (config.estimatedSize.y > 0.0f) return std::max(1.0f, config.estimatedSize.y);
+            return std::max(1.0f, ImGui::GetTextLineHeight() + config.padding.top + config.padding.bottom);
+        }
+
         switch (config.height.unit)
         {
         case FlexLength::Unit::Point:
@@ -411,6 +422,87 @@ namespace
             return std::max(1.0f, ImGui::GetTextLineHeight() + config.padding.top + config.padding.bottom);
         }
         return 1.0f;
+    }
+
+    bool IsAutoResizeWindow()
+    {
+        ImGuiWindow* window = ImGui::GetCurrentWindow();
+        return window != nullptr &&
+               (window->Flags & ImGuiWindowFlags_AlwaysAutoResize) != 0;
+    }
+
+    float IntrinsicMarginPx(const FlexLength& length)
+    {
+        return length.unit == FlexLength::Unit::Point ? std::max(0.0f, length.value) : 0.0f;
+    }
+
+    float IntrinsicItemWidth(const FlexItemRecord& item)
+    {
+        float width = 0.0f;
+        switch (item.config.width.unit)
+        {
+        case FlexLength::Unit::Point:
+            width = std::max(0.0f, item.config.width.value);
+            break;
+        case FlexLength::Unit::Percent:
+            width = 0.0f; // 百分比在自动尺寸窗口中没有稳定基准
+            break;
+        case FlexLength::Unit::Auto:
+        case FlexLength::Unit::FitContent:
+            width = item.config.estimatedSize.x;
+            break;
+        }
+
+        if (width <= 0.0f && item.config.flexBasis.unit == FlexLength::Unit::Point)
+        {
+            width = std::max(0.0f, item.config.flexBasis.value);
+        }
+        if (item.config.minWidth.unit == FlexLength::Unit::Point)
+        {
+            width = std::max(width, item.config.minWidth.value);
+        }
+        if (item.config.maxWidth.unit == FlexLength::Unit::Point)
+        {
+            width = std::min(width, item.config.maxWidth.value);
+        }
+
+        width += IntrinsicMarginPx(item.config.margin.left);
+        width += IntrinsicMarginPx(item.config.margin.right);
+        return std::max(0.0f, width);
+    }
+
+    // 固有宽度：用于 AlwaysAutoResize 窗口，避免“百分比宽度 -> 窗口尺寸 -> 可用宽度”
+    // 的帧间反馈。row 取 item 宽度和 + gap；column 取最宽 item。
+    float ComputeIntrinsicWidth(const FlexConfig& config, const std::vector<FlexItemRecord>& items)
+    {
+        float width = std::max(0.0f, config.padding.left) + std::max(0.0f, config.padding.right);
+        const bool row = config.direction == FlexDirection::Row ||
+                         config.direction == FlexDirection::RowReverse;
+        const float mainGap = row
+                                  ? (config.columnGap >= 0.0f ? config.columnGap : config.gap)
+                                  : (config.rowGap >= 0.0f ? config.rowGap : config.gap);
+
+        if (row)
+        {
+            for (std::size_t index = 0; index < items.size(); ++index)
+            {
+                if (index > 0)
+                {
+                    width += std::max(0.0f, mainGap);
+                }
+                width += IntrinsicItemWidth(items[index]);
+            }
+        }
+        else
+        {
+            float widest = 0.0f;
+            for (const FlexItemRecord& item : items)
+            {
+                widest = std::max(widest, IntrinsicItemWidth(item));
+            }
+            width += widest;
+        }
+        return std::max(1.0f, width);
     }
 
     // 首帧 fallback：按 direction / gap / estimatedSize 顺序摆放，避免全部叠在原点。
@@ -539,9 +631,21 @@ namespace
         }
         const float cachedHeight = (context.hasCachedLayout) ? state->containerSize.y : 0.0f;
         const float cachedWidth = (context.hasCachedLayout) ? state->containerSize.x : available.x;
+        const bool autoResize = IsAutoResizeWindow();
 
-        context.containerSize.x = ResolveContainerWidth(config.width, available.x, cachedWidth);
-        context.containerSize.y = ResolveContainerHeight(config, available.y, cachedHeight);
+        float stableAvailableWidth = available.x;
+        if (autoResize)
+        {
+            // 自动尺寸窗口的可用宽度来自上一帧内容宽度；用固有宽度 / 缓存宽度兜底，
+            // 避免 100% 宽度把窗口撑大后又收缩，形成逐帧抖动。
+            const float cachedIntrinsic = (state != nullptr) ? state->intrinsicWidth : 0.0f;
+            stableAvailableWidth = std::max(stableAvailableWidth,
+                                            std::max(cachedIntrinsic, cachedWidth));
+            context.innerAvail.x = stableAvailableWidth;
+        }
+
+        context.containerSize.x = ResolveContainerWidth(config.width, stableAvailableWidth, cachedWidth);
+        context.containerSize.y = ResolveContainerHeight(config, available.y, cachedHeight, autoResize);
 
         if (state != nullptr)
         {
@@ -579,7 +683,25 @@ namespace
         }
         else
         {
-            const ImVec2 estimated = ResolveEstimatedSize(config);
+            ImVec2 estimated = ResolveEstimatedSize(config);
+            if (config.autoMeasureContent)
+            {
+                // 首帧给 Auto 轴一个可绘制的内容区域，便于 EndFlexItem 测量；
+                // 下一帧会换成真实内容尺寸。
+                const bool row = context->config.direction == FlexDirection::Row ||
+                                 context->config.direction == FlexDirection::RowReverse;
+                if (config.flexGrow <= 0.0f && config.width.IsAutoLike() && estimated.x <= 0.0f)
+                {
+                    const float available = context->innerAvail.x;
+                    estimated.x = row
+                                      ? std::clamp(available > 0.0f ? available : 160.0f, 80.0f, 240.0f)
+                                      : std::max(80.0f, available > 0.0f ? available : 160.0f);
+                }
+                if (config.height.IsAutoLike() && estimated.y <= 0.0f)
+                {
+                    estimated.y = std::max(20.0f, ImGui::GetTextLineHeight());
+                }
+            }
             record.rect.min = context->fallbackCursor;
             record.rect.max = ImVec2(record.rect.min.x + estimated.x,
                                      record.rect.min.y + estimated.y);
@@ -628,6 +750,29 @@ namespace
                 record.hasMeasured = true;
             }
         }
+        else if (record.config.autoMeasureContent &&
+                 (record.config.width.IsAutoLike() || record.config.height.IsAutoLike()))
+        {
+            // 兜底：读取 item 内最后一个 ImGui item 的矩形 + 当前光标，作为下一帧内容尺寸。
+            // 只在 Auto 轴且没有显式 measure 时使用；复杂自绘可关闭 autoMeasureContent。
+            const ImVec2 cursor = ImGui::GetCursorScreenPos();
+            const ImVec2 lastMin = ImGui::GetItemRectMin();
+            const ImVec2 lastMax = ImGui::GetItemRectMax();
+            ImVec2 contentMax = cursor;
+            if (lastMax.x >= lastMin.x && lastMax.y >= lastMin.y &&
+                lastMin.x >= record.rect.min.x - 0.5f && lastMin.y >= record.rect.min.y - 0.5f)
+            {
+                contentMax.x = std::max(contentMax.x, lastMax.x);
+                contentMax.y = std::max(contentMax.y, lastMax.y);
+            }
+            const ImVec2 contentSize(std::max(0.0f, contentMax.x - record.rect.min.x),
+                                     std::max(0.0f, contentMax.y - record.rect.min.y));
+            if (contentSize.x > 0.0f || contentSize.y > 0.0f)
+            {
+                record.measuredSize = contentSize;
+                record.hasMeasured = true;
+            }
+        }
 
         if (record.config.clip)
         {
@@ -660,10 +805,21 @@ namespace
         g_flexStack.pop_back();
 
         const FlexConfig& config = context.config;
-        const bool autoHeight = config.height.IsAutoLike();
+        const bool autoResize = IsAutoResizeWindow();
+        const bool autoHeight = config.height.IsAutoLike() ||
+                                (autoResize && config.height.unit == FlexLength::Unit::Percent);
+        const float intrinsicWidth = ComputeIntrinsicWidth(config, context.items);
+
+        // 自动尺寸窗口的首帧可用宽度为 0；EndFlex 用 item 固有宽度兜底，
+        // 否则会用 1px 宽度生成快照，下一帧再把窗口撑开，造成一次明显跳变。
+        float layoutWidth = context.containerSize.x;
+        if (autoResize && (config.width.IsAutoLike() || config.width.unit == FlexLength::Unit::Percent))
+        {
+            layoutWidth = std::max(layoutWidth, intrinsicWidth);
+        }
 
         YGNodeRef root = YGNodeNewWithConfig(FlexYogaConfig());
-        ApplyContainerStyle(root, config, context.containerSize.x, context.containerSize.y, autoHeight);
+        ApplyContainerStyle(root, config, layoutWidth, context.containerSize.y, autoHeight);
 
         // 每个 item 的测量缓存必须活到 YGNodeCalculateLayout 结束。
         // 用 deque 保证 push_back 不会使已保存的 context 指针失效。
@@ -728,7 +884,7 @@ namespace
             YGNodeInsertChild(root, child, static_cast<std::size_t>(item.index));
         }
 
-        const float availableWidth = std::max(0.0f, context.containerSize.x);
+        const float availableWidth = std::max(0.0f, layoutWidth);
         const float availableHeight = autoHeight ? YGUndefined : std::max(0.0f, context.containerSize.y);
         YGNodeCalculateLayout(root, availableWidth, availableHeight, YGDirectionLTR);
 
@@ -754,6 +910,7 @@ namespace
         state.lastFrame = ImGui::GetFrameCount();
         state.hasLayout = true;
         state.containerSize = ImVec2(rootWidth, rootHeight);
+        state.intrinsicWidth = intrinsicWidth;
         state.rects = std::move(nextRects);
 
         // 调试描边绘制的是“本帧实际使用”的矩形。
