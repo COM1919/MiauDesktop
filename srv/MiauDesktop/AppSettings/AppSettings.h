@@ -24,6 +24,9 @@ namespace AppSettings
     inline bool g_effectiveDark = true;  // 当前实际生效的主题（由模式计算得出）
     inline bool g_themeChanged = false;  // 主题是否刚变化（主循环据此刷新 ImGui 样式）
 
+    // === 启动设置 ===
+    inline bool g_autoStart = false;     // 开机自动启动 MiauDesktop（默认关闭）
+
     // 主循环钩子
     void PostDraw();                 // 每帧绘制结束后调用（编辑模式辅助线与按钮）
     void PreDraw();                  // 每帧绘制开始前调用（编辑模式拖拽/缩放处理）
@@ -36,6 +39,10 @@ namespace AppSettings
 
     // 启动（或激活）独立的 WinUI3 设置程序
     void OpenSettingsApp();
+    // 创建子进程作业对象，并清理上次残留的 MiauSettings（应在启动时调用一次）
+    void InitChildProcessControl();
+    // 写入/移除开机自启动注册表项
+    void ApplyAutoStart(bool enabled);
 
     // 动画设置读取 API（供组件按需取用："优先"而非强制）
     bool IsAnimationEnabled();

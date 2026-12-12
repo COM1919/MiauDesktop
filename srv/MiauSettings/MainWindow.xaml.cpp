@@ -129,14 +129,25 @@ namespace winrt::MiauSettings::implementation
         }
 
         Nav().SelectionChanged({ this, &MainWindow::OnNavSelectionChanged });
-        RefreshButton().Click({ this, &MainWindow::OnRefreshClick });
-        ExitAppButton().Click({ this, &MainWindow::OnExitAppClick });
 
         m_client = std::make_unique<SettingsClient>();
-        RefreshState();
+        SyncNow();
 
         Nav().SelectedItem(Nav().MenuItems().GetAt(0));
         RebuildContent();
+
+        // 静默重连：断开时低频重试，恢复后统一同步双方状态
+        m_syncTimer = DispatcherQueue().CreateTimer();
+        m_syncTimer.Interval(std::chrono::milliseconds(1500));
+        m_syncTimer.IsRepeating(true);
+        m_syncTimer.Tick([this](DispatcherQueueTimer const&, winrt::IInspectable const&)
+            {
+                if (!m_client)
+                    return;
+                if (!m_client->IsConnected() || !m_pendingCommands.empty())
+                    SyncNow();
+            });
+        m_syncTimer.Start();
 
         StartShowEventWatcher();
     }
@@ -211,31 +222,99 @@ namespace winrt::MiauSettings::implementation
         RebuildContent();
     }
 
-    void MainWindow::OnRefreshClick(winrt::IInspectable const&, winrt::RoutedEventArgs const&)
-    {
-        RefreshState();
-        RebuildContent();
-    }
-
-    void MainWindow::OnExitAppClick(winrt::IInspectable const&, winrt::RoutedEventArgs const&)
-    {
-        Command command;
-        command.type = CommandType::kExitApp;
-        SendCommand(command);
-        Close();
-    }
-
     // ---------------------------------------------------------------------
     // 数据
     // ---------------------------------------------------------------------
-    bool MainWindow::RefreshState()
+    // 推送离线修改 + 拉取主程序完整状态；任一时刻只保留一条连接
+    void MainWindow::SyncNow()
     {
-        AppState state;
-        bool ok = m_client && m_client->RequestState(state);
-        if (ok)
+        if (!m_client)
+            return;
+        if (!m_client->IsConnected() && !m_client->Connect())
+            return;
+
+        std::vector<Command> pending = std::move(m_pendingCommands);
+        m_pendingCommands.clear();
+        for (size_t i = 0; i < pending.size(); ++i)
+        {
+            AppState state;
+            if (!m_client->SendCommand(pending[i], state))
+            {
+                // 连接再次中断：剩余命令留在队列，下次恢复后继续推送
+                m_pendingCommands.assign(pending.begin() + static_cast<std::ptrdiff_t>(i),
+                                         pending.end());
+                return;
+            }
             m_state = std::move(state);
-        UpdateConnectionStatus();
-        return ok;
+        }
+
+        AppState state;
+        if (!m_client->RequestState(state))
+            return;
+        m_state = std::move(state);
+        RebuildContent();
+    }
+
+    void MainWindow::QueueCommand(Command const& command)
+    {
+        // 同一设置项只保留最后一次修改
+        for (auto& pending : m_pendingCommands)
+        {
+            if (pending.type == command.type && pending.name == command.name &&
+                pending.key == command.key)
+            {
+                pending = command;
+                return;
+            }
+        }
+        m_pendingCommands.push_back(command);
+    }
+
+    // 把离线修改先反映到本地快照，界面切页时不会回退
+    void MainWindow::ApplyCommandToState(Command const& command)
+    {
+        auto applyToItems = [&command](std::vector<SettingItem>& items)
+            {
+                for (auto& item : items)
+                {
+                    if (item.key != command.key)
+                        continue;
+                    switch (command.valueKind)
+                    {
+                    case ValueKind::Bool: item.boolValue = command.boolValue; break;
+                    case ValueKind::Number: item.numberValue = command.numberValue; break;
+                    case ValueKind::String: item.stringValue = command.stringValue; break;
+                    }
+                    return;
+                }
+            };
+
+        if (command.type == CommandType::kSetVisible)
+        {
+            for (auto& component : m_state.components)
+            {
+                if (component.name == command.name)
+                {
+                    component.visible = command.boolValue;
+                    return;
+                }
+            }
+        }
+        else if (command.type == CommandType::kSetGlobal)
+        {
+            applyToItems(m_state.globalItems);
+        }
+        else if (command.type == CommandType::kSetSetting)
+        {
+            for (auto& component : m_state.components)
+            {
+                if (component.name == command.name)
+                {
+                    applyToItems(component.items);
+                    return;
+                }
+            }
+        }
     }
 
     void MainWindow::SendCommand(Command const& command)
@@ -244,23 +323,13 @@ namespace winrt::MiauSettings::implementation
         if (m_client && m_client->SendCommand(command, state))
         {
             m_state = std::move(state);
-            StatusBar().IsOpen(false);
         }
         else
         {
-            UpdateConnectionStatus();
+            // 无感处理：不提示失败，先记录修改，恢复连接后自动推送
+            QueueCommand(command);
+            ApplyCommandToState(command);
         }
-    }
-
-    void MainWindow::UpdateConnectionStatus()
-    {
-        const bool connected = m_client && m_client->IsConnected();
-        StatusBar().Severity(connected ? InfoBarSeverity::Success : InfoBarSeverity::Error);
-        StatusBar().Title(connected ? L"已连接" : L"未连接到 MiauDesktop");
-        StatusBar().Message(connected
-            ? L""
-            : L"请先启动 MiauDesktop 主程序，然后点击左下角\"刷新状态\"重试。");
-        StatusBar().IsOpen(!connected);
     }
 
     // ---------------------------------------------------------------------
@@ -470,7 +539,7 @@ namespace winrt::MiauSettings::implementation
         if (m_state.components.empty())
         {
             ContentHost().Children().Append(MakeText(
-                L"没有可用的组件。请确认 MiauDesktop 正在运行，然后点击左下角\"刷新状态\"。",
+                L"暂无可调整的组件。",
                 L"PageSubtitleStyle"));
             return;
         }
@@ -597,7 +666,7 @@ namespace winrt::MiauSettings::implementation
         if (m_state.globalItems.empty())
         {
             ContentHost().Children().Append(MakeText(
-                L"暂时没有可用的全局设置项。请确认 MiauDesktop 正在运行。",
+                L"暂无全局设置项。",
                 L"PageSubtitleStyle"));
             return;
         }

@@ -116,8 +116,7 @@ protected:
         items.push_back(MakeSlider("FontSize", "闹钟时间字号", "外观", m_fontSize, 24, 48, 1, 0, " px"));
         items.push_back(MakeToggle("Format24Hour", "24 小时制", "外观", m_format24Hour));
         items.push_back(MakeToggle("AccentColor", "使用主题强调色", "外观", m_accentColor));
-        items.push_back(MakeChoice("SoundMode", "提醒方式", "提醒", { "电子蜂鸣器", "自定义 WAV" }, m_soundMode,
-                                   "默认使用 Beep 模拟传统电子闹钟；自定义铃声支持 WAV 文件"));
+        items.push_back(MakeChoice("SoundMode", "提醒方式", "提醒", { "电子蜂鸣器", "自定义 WAV" }, m_soundMode, "默认使用 Beep 模拟传统电子闹钟；自定义铃声支持 WAV 文件"));
         Miau::Settings::SettingItem soundFile;
         soundFile.key = "SoundFile";
         soundFile.label = "铃声音频";
@@ -159,9 +158,7 @@ protected:
 
         if (deleteId != 0)
         {
-            m_alarms.erase(std::remove_if(m_alarms.begin(), m_alarms.end(),
-                                          [deleteId](const Alarm& alarm) { return alarm.id == deleteId; }),
-                           m_alarms.end());
+            m_alarms.erase(std::remove_if(m_alarms.begin(), m_alarms.end(), [deleteId](const Alarm& alarm) { return alarm.id == deleteId; }), m_alarms.end());
             if (m_editingId == deleteId)
                 m_editingId = 0;
             changed = true;
@@ -358,11 +355,8 @@ private:
         const float borderAlpha = tokens.isDark ? 0.16f : 0.10f;
         drawList->AddRectFilled(pos, maxPos, GuiBase::WithAlpha(tokens.text, fillAlpha).ToImU32(), radius);
         drawList->AddRect(pos, maxPos, GuiBase::WithAlpha(tokens.text, borderAlpha).ToImU32(), radius, 1.0f);
-        drawList->AddRectFilled(ImVec2(pos.x + radius, pos.y + 1.0f),
-                                ImVec2(maxPos.x - radius, pos.y + 2.0f),
-                                GuiBase::WithAlpha(GuiBase::GuiColor(1.0f, 1.0f, 1.0f, 1.0f),
-                                                   tokens.isDark ? 0.10f : 0.55f).ToImU32(),
-                                1.0f);
+        drawList->AddRectFilled(ImVec2(pos.x + radius, pos.y + 1.0f), ImVec2(maxPos.x - radius, pos.y + 2.0f),
+                                GuiBase::WithAlpha(GuiBase::GuiColor(1.0f, 1.0f, 1.0f, 1.0f), tokens.isDark ? 0.10f : 0.55f).ToImU32(), 1.0f);
     }
 
     // 手机同款滚筒选择器：支持拖拽、鼠标滚轮、点击某一行选中
@@ -812,9 +806,8 @@ private:
                 bool due = false;
                 for (Alarm& alarm : m_alarms)
                 {
-                    if (!alarm.enabled || alarm.lastTriggeredDay == today ||
-                        alarm.hour != localTime.tm_hour || alarm.minute != localTime.tm_min ||
-                        !MatchesToday(alarm, localTime))
+                    if (!alarm.enabled || alarm.lastTriggeredDay == today || alarm.hour != localTime.tm_hour || 
+                        alarm.minute != localTime.tm_min || !MatchesToday(alarm, localTime))
                         continue;
 
                     alarm.lastTriggeredDay = today;

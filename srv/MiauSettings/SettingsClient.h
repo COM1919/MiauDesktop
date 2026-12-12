@@ -1,7 +1,7 @@
 #pragma once
 #include "pch.h"
 
-#include "../../Shared/SettingsProtocol.h"
+#include "../Shared/SettingsProtocol.h"
 
 // 与主程序（MiauDesktop.exe）通信的命名管道客户端
 // 采用"同步请求-响应"模型：每条命令都会带回一份最新状态快照，

@@ -30,7 +30,7 @@ static bool IsWindowFullScreen(HWND hWnd)
 {
     // 获取窗口所在的监视器信息
     MONITORINFO monitorInfo = { sizeof(MONITORINFO) };
-    if (GetMonitorInfo(MonitorFromWindow(hWnd, MONITOR_DEFAULTTONEAREST), &monitorInfo))
+    if (!GetMonitorInfo(MonitorFromWindow(hWnd, MONITOR_DEFAULTTONEAREST), &monitorInfo))
         return false;
     // 获取窗口的矩形区域
     RECT windowRect;
@@ -81,11 +81,15 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
     Config::Instance().AddItem("Settings.Theme.Mode", 0);
     Config::Instance().AddItem("Settings.Background.Style", 3); // 3 = 半透明（保持原有观感）
     Config::Instance().AddItem("Settings.Background.Source", 0); // 0 = 实时桌面，1 = 静态壁纸
+    // 开机自动启动：默认关闭
+    Config::Instance().AddItem("Settings.Startup.AutoStart", false);
     Config::Instance().LoadConfig();
     // 注意：组件在 RenderGui 中创建（此时才注册各自的配置项），
     // 因此组件配置的加载放在组件注册之后进行（见 RenderGui）
     // 加载全局设置（动画开关 / 速度 / 优先公式）到 AppSettings 缓存
     AppSettings::LoadGlobalSettings();
+    // 设置程序作为子进程管理：清理残留实例并建立随主程序退出的作业对象
+    AppSettings::InitChildProcessControl();
     // 将全局动画设置注册给 GuiBase::GuiAnimatedProgress（组件动画统一走全局设置）
     GuiBase::GuiAnimatedProgress::SetAnimationSettingsProvider(
         AppSettings::IsAnimationEnabled,
@@ -265,12 +269,19 @@ int RenderGui(HINSTANCE hInstance)
         // 前台窗口 最大化 / 全屏 时不渲染
         {
             HWND hForegroundWnd = GetForegroundWindow();
-			const bool isMaximized = IsZoomed(hForegroundWnd);             // 判断窗口最大化
-			const bool isFullScreen = IsWindowFullScreen(hForegroundWnd);  // 判断窗口全屏
-			if (IsZoomed(hForegroundWnd) || isFullScreen)
+            if (hForegroundWnd != g_hWnd && hForegroundWnd != nullptr)
             {
-				Sleep(800);
-				continue;
+                // 只有和桌宠窗口同一显示器的最大化/全屏窗口才会遮住组件
+                const bool sameMonitor =
+                    MonitorFromWindow(hForegroundWnd, MONITOR_DEFAULTTONEAREST) ==
+                    MonitorFromWindow(g_hWnd, MONITOR_DEFAULTTONEAREST);
+                const bool isMaximized = IsZoomed(hForegroundWnd);             // 判断窗口最大化
+                const bool isFullScreen = IsWindowFullScreen(hForegroundWnd);  // 判断窗口全屏
+                if (sameMonitor && (isMaximized || isFullScreen))
+                {
+                    Sleep(800);
+                    continue;
+                }
             }
         }
 

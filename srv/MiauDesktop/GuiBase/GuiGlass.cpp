@@ -6,6 +6,7 @@
 #include "../Stb/stb_image.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <vector>
 
@@ -19,12 +20,19 @@ namespace
 
     HWND g_hwnd = nullptr;
     bool g_ready = false;
-    bool g_forceStatic = false; // 无法从捕获中隐藏自身时，强制走静态壁纸
+    bool g_captureFallback = false; // 捕获连续失败：保持最后一帧，后台重试
+    int g_captureFailures = 0;
+    ULONGLONG g_lastCaptureRetry = 0;
+    ULONGLONG g_lastExcludeTry = 0;
+
+    // 上一帧各组件的可见矩形（窗口客户端坐标），用于收紧遮挡修补范围
+    std::vector<ImVec4> g_componentRects;
 
     std::vector<unsigned char> g_staticPixels;
     int g_staticW = 0;
     int g_staticH = 0;
     bool g_staticUploaded = false;
+    bool g_patcherUploaded = false;
 
     ULONGLONG g_lastCapture = 0;
     bool g_lastDark = true;
@@ -175,15 +183,115 @@ namespace
         return true;
     }
 
+    void UploadPatcher();
+
     bool EnsureStaticUploaded()
     {
         if (g_staticUploaded) return true;
         if (g_staticPixels.empty() && !BuildStaticPixels(g_staticPixels, g_staticW, g_staticH))
             return false;
+        UploadPatcher();
         if (!g_backdrop.SetStaticImage(g_staticPixels.data(), g_staticW, g_staticH))
             return false;
         g_staticUploaded = true;
         return true;
+    }
+
+    // 把静态壁纸/桌面快照上传为"遮挡修补"底图
+    void UploadPatcher()
+    {
+        if (g_staticPixels.empty() || g_patcherUploaded) return;
+        if (g_backdrop.SetPatcherImage(g_staticPixels.data(), g_staticW, g_staticH))
+            g_patcherUploaded = true;
+    }
+
+    // 这些是系统 Shell 的宿主/覆盖层，看起来存在但并不会真的遮挡桌面
+    bool IsGhostWindowClass(const wchar_t* cls)
+    {
+        static const wchar_t* kSkip[] = {
+            L"Progman", L"WorkerW",
+            L"XamlExplorerHostIslandWindow", L"Windows.UI.Core.CoreWindow",
+            L"MultitaskingViewFrame", L"ForegroundStaging",
+            L"TaskListThumbnailWnd", L"Shell_InputSwitchTopLevelWindow",
+            L"Windows.Internal.Shell.TabProxyWindow", L"NotifyIconOverflowWindow",
+            L"DWM", L"Dwm"
+        };
+        for (const wchar_t* s : kSkip)
+        {
+            if (_wcsicmp(cls, s) == 0)
+                return true;
+        }
+        return false;
+    }
+
+    // 收集所有位于本窗口上方（z-order 更高）的窗口矩形。
+    // 这里全部用廉价的 Win32 查询，避免每帧的 DWM 往返拖慢主线程。
+    void CollectOcclusionRects(HWND self, std::vector<RECT>& out)
+    {
+        out.clear();
+        if (self == nullptr) return;
+
+        for (HWND w = GetWindow(self, GW_HWNDPREV); w != nullptr; w = GetWindow(w, GW_HWNDPREV))
+        {
+            if (w == self || !IsWindowVisible(w) || IsIconic(w))
+                continue;
+
+            // 鼠标穿透的覆盖层并不是真正的视觉遮挡
+            if (GetWindowLongW(w, GWL_EXSTYLE) & WS_EX_TRANSPARENT)
+                continue;
+
+            wchar_t cls[64] = {};
+            GetClassNameW(w, cls, 64);
+            if (IsGhostWindowClass(cls))
+                continue;
+
+            RECT r = {};
+            if (!GetWindowRect(w, &r))
+                continue;
+            if (r.right <= r.left || r.bottom <= r.top)
+                continue;
+
+            // 外扩一点，把窗口阴影也抹掉，避免模糊把边缘颜色带进玻璃
+            InflateRect(&r, 20, 20);
+            out.push_back(r);
+        }
+    }
+
+    // 把上层窗口矩形裁剪到"组件可见区域 + 模糊余量"内，避免影响无关区域
+    void UpdateOcclusions(const POINT& origin)
+    {
+        static std::vector<RECT> windows;
+        static std::vector<RECT> clipped;
+        CollectOcclusionRects(g_hwnd, windows);
+        clipped.clear();
+
+        if (!g_componentRects.empty())
+        {
+            const LONG margin = 96;
+            LONG left = LONG_MAX, top = LONG_MAX, right = LONG_MIN, bottom = LONG_MIN;
+            for (const ImVec4& c : g_componentRects)
+            {
+                left   = std::min(left,   (LONG)c.x + origin.x);
+                top    = std::min(top,    (LONG)c.y + origin.y);
+                right  = std::max(right,  (LONG)(c.x + c.z) + origin.x);
+                bottom = std::max(bottom, (LONG)(c.y + c.w) + origin.y);
+            }
+            left -= margin; top -= margin; right += margin; bottom += margin;
+
+            for (const RECT& r : windows)
+            {
+                RECT i = {
+                    std::max(r.left, left),
+                    std::max(r.top, top),
+                    std::min(r.right, right),
+                    std::min(r.bottom, bottom)
+                };
+                if (i.right > i.left && i.bottom > i.top)
+                    clipped.push_back(i);
+            }
+        }
+
+        g_backdrop.SetOcclusionRects(clipped.data(), (int)clipped.size());
     }
 
     void ConfigureMaterials(bool dark)
@@ -258,6 +366,10 @@ namespace Glass
         const bool backdropOk = g_backdrop.Init(device, ctx, hwnd);
         g_ready = rendererOk && backdropOk;
 
+        // 遮挡修补底图（壁纸），用于把上层窗口从捕获中抹掉
+        if (backdropOk)
+            UploadPatcher();
+
         g_renderer.SetLights(308.6f, 0.474f, 130.4f, 0.490f);
 
         // 默认边缘参数偏保守，这里把高光/边缘反光提一点，玻璃感更明显
@@ -271,11 +383,8 @@ namespace Glass
         g_lastDark = Theme::IsCurrentDark();
         ConfigureMaterials(g_lastDark);
 
-        // 无法把自身从捕获中排除时，直接退回静态模式，避免"照镜子"
-        if (!g_backdrop.captureExcluded())
-            g_forceStatic = true;
-
-        if (g_source == BackdropSource::Static || g_forceStatic)
+        // 静态源：直接把壁纸作为背景（实时源会等窗口显示后再尝试自我排除）
+        if (g_source == BackdropSource::Static)
             EnsureStaticUploaded();
     }
 
@@ -286,6 +395,11 @@ namespace Glass
         g_ready = false;
         g_hwnd = nullptr;
         g_staticUploaded = false;
+        g_patcherUploaded = false;
+        g_captureFallback = false;
+        g_captureFailures = 0;
+        g_lastExcludeTry = 0;
+        g_componentRects.clear();
     }
 
     void SetBackdropSource(BackdropSource source)
@@ -293,10 +407,17 @@ namespace Glass
         g_source = source;
         if (!g_ready) return;
 
-        if (source == BackdropSource::Static || g_forceStatic)
+        if (source == BackdropSource::Static)
+        {
             EnsureStaticUploaded();
+        }
         else
+        {
             g_staticUploaded = false;
+            g_captureFallback = false;
+            g_captureFailures = 0;
+            g_lastExcludeTry = 0; // 重新尝试自我排除
+        }
     }
 
     BackdropSource GetBackdropSource()
@@ -310,6 +431,8 @@ namespace Glass
         g_staticPixels.clear();
         if (!g_ready) return;
         BuildStaticPixels(g_staticPixels, g_staticW, g_staticH);
+        g_patcherUploaded = false;
+        UploadPatcher();
         EnsureStaticUploaded();
     }
 
@@ -331,26 +454,6 @@ namespace Glass
 
         if (!UsesGpuGlass(g_style)) return;
 
-        if (g_source == BackdropSource::Static || g_forceStatic)
-        {
-            EnsureStaticUploaded();
-        }
-        else
-        {
-            // 30Hz 捕获足够，省点 GPU
-            const ULONGLONG now = GetTickCount64();
-            if (now - g_lastCapture >= 33)
-            {
-                g_backdrop.Capture();
-                g_lastCapture = now;
-            }
-            if (!g_backdrop.ok())
-            {
-                g_forceStatic = true;
-                EnsureStaticUploaded();
-            }
-        }
-
         RECT rc = {};
         GetClientRect(g_hwnd, &rc);
         POINT origin = { 0, 0 };
@@ -358,6 +461,64 @@ namespace Glass
 
         const int winW = rc.right - rc.left;
         const int winH = rc.bottom - rc.top;
+
+        const ULONGLONG now = GetTickCount64();
+
+        // 窗口显示后再尝试让自身从捕获中消失；隐藏状态下调用可能失败，
+        // 以前这里失败一次就会永久走壁纸，现在每秒重试直到成功。
+        if (!g_backdrop.captureExcluded() && now - g_lastExcludeTry >= 1000)
+        {
+            g_lastExcludeTry = now;
+            g_backdrop.TryExcludeCapture();
+        }
+
+        if (g_source == BackdropSource::Static || !g_backdrop.captureExcluded())
+        {
+            // 静态源，或实在无法隐藏自身（会拍到镜子）时才用壁纸
+            EnsureStaticUploaded();
+        }
+        else
+        {
+            UploadPatcher();
+
+            // 还没成功抓到过任何画面时，先用壁纸垫着，避免出现灰块
+            if (!g_backdrop.hasCaptured())
+                EnsureStaticUploaded();
+
+            if (g_captureFallback)
+            {
+                // 捕获停摆：保持最后一帧实时画面，后台重试重建，
+                // 绝不把背景换成静态壁纸。
+                if (now - g_lastCaptureRetry >= 500)
+                {
+                    g_lastCaptureRetry = now;
+                    UpdateOcclusions(origin);
+                    if (g_backdrop.Capture())
+                    {
+                        g_captureFallback = false;
+                        g_captureFailures = 0;
+                        g_lastCapture = now;
+                    }
+                }
+            }
+            else if (now - g_lastCapture >= 16)
+            {
+                // 遮挡收集放在捕获节拍里做：拖动窗口时 DWM 查询很贵，不能每帧跑
+                UpdateOcclusions(origin);
+                if (g_backdrop.Capture())
+                {
+                    g_captureFailures = 0;
+                    g_staticUploaded = false; // desktop_ 已是实时画面
+                }
+                else if (++g_captureFailures >= 60) // 连续失败进入后台重试
+                {
+                    g_captureFallback = true;
+                    g_lastCaptureRetry = now;
+                }
+                g_lastCapture = now;
+            }
+        }
+
         ImVec2 cursor = ImGui::GetIO().MousePos;
         cursor.x -= (float)origin.x;
         cursor.y -= (float)origin.y;
@@ -366,16 +527,22 @@ namespace Glass
                              origin.x - g_backdrop.originX(),
                              origin.y - g_backdrop.originY(),
                              g_backdrop.width(), g_backdrop.height(), cursor);
+
+        // 本帧绘制组件时再重新登记，这里先清空（读取的是上一帧的矩形）
+        g_componentRects.clear();
     }
 
     void DrawComponentBackground(ImDrawList* drawList, ImVec2 pos, ImVec2 size, float radius)
     {
         if (drawList == nullptr || size.x <= 0.0f || size.y <= 0.0f) return;
 
+        // 记录组件区域，供下一帧把遮挡修补限制在玻璃附近
+        g_componentRects.emplace_back(pos.x, pos.y, size.x, size.y);
+
         const GuiThemeTokens tokens = Theme::Current();
         const ImVec2 max(pos.x + size.x, pos.y + size.y);
 
-        if (UsesGpuGlass(g_style) && g_ready)
+        if (UsesGpuGlass(g_style) && HasBackdrop())
         {
             LiquidDX11::Primitive p;
             p.cx = pos.x + size.x * 0.5f;

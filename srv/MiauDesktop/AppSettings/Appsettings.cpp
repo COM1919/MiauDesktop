@@ -1,6 +1,38 @@
 #include "AppSettings.h"
 #include "../Components/PerformanceMonitor.h"
 #include "../Components/ProcessManager.h"
+#include <tlhelp32.h>
+
+namespace
+{
+    // MiauSettings 子进程作业对象：主程序退出时自动结束设置程序
+    HANDLE g_settingsJob = nullptr;
+
+    void TerminateStraySettings()
+    {
+        HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if (snapshot == INVALID_HANDLE_VALUE)
+            return;
+        PROCESSENTRY32W entry = {};
+        entry.dwSize = sizeof(entry);
+        if (Process32FirstW(snapshot, &entry))
+        {
+            do
+            {
+                if (_wcsicmp(entry.szExeFile, L"MiauSettings.exe") == 0)
+                {
+                    HANDLE process = OpenProcess(PROCESS_TERMINATE, FALSE, entry.th32ProcessID);
+                    if (process != nullptr)
+                    {
+                        TerminateProcess(process, 0);
+                        CloseHandle(process);
+                    }
+                }
+            } while (Process32NextW(snapshot, &entry));
+        }
+        CloseHandle(snapshot);
+    }
+}
 
 // 初始化托盘图标（使用系统默认图标作为占位）
 void AppSettings::InitTrayIcon(HWND hWnd)
@@ -72,15 +104,61 @@ void AppSettings::OpenSettingsApp()
     settingsPath += L"MiauSettings.exe";
 
     std::wstring commandLine = L"\"" + settingsPath + L"\"";
+    if (g_settingsJob == nullptr)
+        InitChildProcessControl();
     STARTUPINFOW si = {};
     si.cb = sizeof(si);
     PROCESS_INFORMATION pi = {};
     if (CreateProcessW(settingsPath.c_str(), commandLine.data(), nullptr, nullptr, FALSE,
                        0, nullptr, nullptr, &si, &pi))
     {
+        // 归入作业对象：MiauDesktop 退出时设置程序随之结束
+        if (g_settingsJob != nullptr)
+            AssignProcessToJobObject(g_settingsJob, pi.hProcess);
         CloseHandle(pi.hThread);
         CloseHandle(pi.hProcess);
     }
+}
+
+// 启动时创建子进程作业对象，并清理上次退出后可能残留的设置程序
+void AppSettings::InitChildProcessControl()
+{
+    TerminateStraySettings();
+    if (g_settingsJob != nullptr)
+        return;
+    g_settingsJob = CreateJobObjectW(nullptr, nullptr);
+    if (g_settingsJob == nullptr)
+        return;
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits = {};
+    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    SetInformationJobObject(g_settingsJob, JobObjectExtendedLimitInformation, &limits, sizeof(limits));
+}
+
+// 开机自动启动：写入 / 移除 HKCU Run 项
+void AppSettings::ApplyAutoStart(bool enabled)
+{
+    HKEY key = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+                      0, KEY_SET_VALUE, &key) != ERROR_SUCCESS)
+        return;
+
+    const wchar_t* valueName = L"MiauDesktop";
+    if (enabled)
+    {
+        wchar_t exePath[MAX_PATH] = {};
+        if (GetModuleFileNameW(nullptr, exePath, MAX_PATH) > 0)
+        {
+            const std::wstring command = L"\"" + std::wstring(exePath) + L"\"";
+            RegSetValueExW(key, valueName, 0, REG_SZ,
+                           reinterpret_cast<const BYTE*>(command.c_str()),
+                           static_cast<DWORD>((command.size() + 1) * sizeof(wchar_t)));
+        }
+    }
+    else
+    {
+        RegDeleteValueW(key, valueName);
+    }
+    RegCloseKey(key);
 }
 
 // 动画设置读取 API（供组件按需取用："优先"而非强制）
@@ -141,6 +219,11 @@ void AppSettings::LoadGlobalSettings()
         if (g_backdropSource < 0) g_backdropSource = 0;
         if (g_backdropSource > 1) g_backdropSource = 1;
     }
+    if (cfg.HasItem("Settings.Startup.AutoStart"))
+        g_autoStart = cfg.Get<bool>("Settings.Startup.AutoStart");
+    // 以配置为准同步注册表：默认关闭时会清除残留的自启动项
+    ApplyAutoStart(g_autoStart);
+
     ApplyThemeSettings();
 }
 

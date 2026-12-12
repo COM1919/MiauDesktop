@@ -163,6 +163,17 @@ namespace
         ease.numberValue = static_cast<double>(AppSettings::g_animEaseIndex);
         items.push_back(ease);
 
+        // --- 启动 ---
+        SettingItem autoStart;
+        autoStart.key = "Settings.Startup.AutoStart";
+        autoStart.label = "开机自动启动";
+        autoStart.group = "启动";
+        autoStart.description = "登录 Windows 后自动启动 MiauDesktop（默认关闭）";
+        autoStart.kind = ItemKind::Toggle;
+        autoStart.valueKind = ValueKind::Bool;
+        autoStart.boolValue = AppSettings::g_autoStart;
+        items.push_back(autoStart);
+
         return items;
     }
 
@@ -247,6 +258,12 @@ namespace
             AppSettings::ApplyThemeSettings();
             if (source == 1)
                 GuiBase::Glass::RefreshStaticBackdrop();
+        }
+        else if (command.key == "Settings.Startup.AutoStart")
+        {
+            AppSettings::g_autoStart = command.boolValue;
+            config.Set(command.key, AppSettings::g_autoStart);
+            AppSettings::ApplyAutoStart(AppSettings::g_autoStart);
         }
         else
         {

@@ -50,6 +50,41 @@ float4 PSUp(VSO i) : SV_Target
 }
 )HLSL";
 
+inline constexpr const char* kPatchHLSL = R"HLSL(
+cbuffer PatchCB : register(b0)
+{
+    float2 screen_size;   // 捕获纹理尺寸（像素）
+    float2 rect_min;      // 覆盖矩形左上角（像素）
+    float2 rect_max;      // 覆盖矩形右下角（像素）
+    float2 _pad;
+};
+
+Texture2D    PatchTex     : register(t0);
+SamplerState LinearClampS : register(s0);
+
+struct PatchVSO { float4 pos : SV_Position; float2 uv : TEXCOORD0; };
+
+PatchVSO VSPatch(uint id : SV_VertexID)
+{
+    float2 c[6] =
+    {
+        float2(0.0, 0.0), float2(1.0, 0.0), float2(0.0, 1.0),
+        float2(1.0, 0.0), float2(1.0, 1.0), float2(0.0, 1.0)
+    };
+    float2 p  = lerp(rect_min, rect_max, c[id]);
+    float2 uv = p / screen_size;
+    PatchVSO o;
+    o.pos = float4(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, 0.0, 1.0);
+    o.uv  = uv;
+    return o;
+}
+
+float4 PSPatch(PatchVSO i) : SV_Target
+{
+    return float4(PatchTex.SampleLevel(LinearClampS, i.uv, 0).rgb, 1.0);
+}
+)HLSL";
+
 inline constexpr const char* kGlassHLSL = R"HLSL(
 cbuffer GlassCB : register(b0)
 {

@@ -15,15 +15,13 @@ namespace winrt::MiauSettings::implementation
         void OnNavSelectionChanged(
             winrt::Microsoft::UI::Xaml::Controls::NavigationView const& sender,
             winrt::Microsoft::UI::Xaml::Controls::NavigationViewSelectionChangedEventArgs const& args);
-        void OnRefreshClick(winrt::Windows::Foundation::IInspectable const& sender,
-                            winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
-        void OnExitAppClick(winrt::Windows::Foundation::IInspectable const& sender,
-                            winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
 
         // ---- 数据 ----
-        bool RefreshState();
+        // 连接/同步：断开期间累积的修改会在恢复连接后统一推送给主程序
+        void SyncNow();
+        void QueueCommand(const Miau::Settings::Command& command);
+        void ApplyCommandToState(const Miau::Settings::Command& command);
         void SendCommand(const Miau::Settings::Command& command);
-        void UpdateConnectionStatus();
         void RebuildContent();
         void BuildComponentsPage();
         void BuildGlobalPage();
@@ -45,6 +43,8 @@ namespace winrt::MiauSettings::implementation
 
         std::unique_ptr<SettingsClient> m_client;
         Miau::Settings::AppState m_state;
+        std::vector<Miau::Settings::Command> m_pendingCommands;
+        winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_syncTimer{ nullptr };
         std::wstring m_currentTag{ L"components" };
 
         HANDLE m_showEvent = nullptr;

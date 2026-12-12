@@ -9,21 +9,7 @@
     mc:Ignorable="d">
 
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-
-        <InfoBar x:Name="StatusBar"
-                 Grid.Row="0"
-                 Margin="12,8,12,0"
-                 IsOpen="False"
-                 IsClosable="True"
-                 Severity="Error"
-                 Title="未连接到 MiauDesktop" />
-
         <NavigationView x:Name="Nav"
-                        Grid.Row="1"
                         PaneDisplayMode="Left"
                         OpenPaneLength="220"
                         IsBackButtonVisible="Collapsed"
@@ -52,17 +38,6 @@
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
-
-            <NavigationView.PaneFooter>
-                <StackPanel Margin="4,8,4,12" Spacing="8">
-                    <Button x:Name="RefreshButton"
-                            Content="刷新状态"
-                            HorizontalAlignment="Stretch" />
-                    <Button x:Name="ExitAppButton"
-                            Content="退出 MiauDesktop"
-                            HorizontalAlignment="Stretch" />
-                </StackPanel>
-            </NavigationView.PaneFooter>
 
             <NavigationView.Content>
                 <ScrollViewer x:Name="ContentScroll"

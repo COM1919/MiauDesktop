@@ -15,14 +15,14 @@ public:
     Component(const std::string& name, ImGuiWindowFlags flags = 0, bool lockSizeInEdit = false)
         : m_name(name)
 		, windowFlags(flags | ImGuiWindowFlags_NoCollapse)  // 默认不能折叠
-		, m_visible(true), m_windowSize(200, 200)           // 默认窗口大小
+		, m_visible(false), m_windowSize(200, 200)          // 组件默认关闭，由用户按需开启
 		, m_allowResizeInEdit(!lockSizeInEdit)              // 编辑模式默认允许调整大小
     {
         // 配置视图自动绑定到本组件根节点（节点名 = m_name），
         // 配置文件路径由全局 Config::SetConfigFile 统一设置，继承者无需关心
         config.Bind(name);
         // 注册基础配置项（可见性 / 窗口大小 / 窗口位置）
-        config.AddItem("Visible", true);
+        config.AddItem("Visible", false);
         // 尺寸默认 0 表示"未配置"：首次运行保持组件自然大小（如构造时 SetWindowSize 的值），保存时写入真实大小
         config.AddItem("WindowSize.Width", 0.0f);
         config.AddItem("WindowSize.Height", 0.0f);
