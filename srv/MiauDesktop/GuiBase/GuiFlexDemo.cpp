@@ -26,6 +26,16 @@ namespace
         return config;
     }
 
+    // 文本 item 用 Auto 宽高，避免固定宽度/高度略小于字体实际尺寸时裁掉文字。
+    FlexItemConfig TextItem(float estimatedWidth = 220.0f)
+    {
+        FlexItemConfig config;
+        config.width = FlexLength::Auto();
+        config.height = FlexLength::Auto();
+        config.estimatedSize = ImVec2(estimatedWidth, ImGui::GetTextLineHeight() + 6.0f);
+        return config;
+    }
+
     FlexItemConfig GrowItem()
     {
         FlexItemConfig config;
@@ -131,12 +141,12 @@ namespace
 
         if (BeginFlex("##flex_column", column))
         {
-            FlexItem("##flex_col_left", FixedItem(180.0f, 26.0f));
+            FlexItem("##flex_col_left", TextItem(220.0f));
             ImGui::TextUnformatted("默认 alignSelf=Auto → 靠左");
             EndFlexItem();
 
             {
-                FlexItemConfig config = FixedItem(180.0f, 26.0f);
+                FlexItemConfig config = TextItem(220.0f);
                 config.alignSelf = FlexAlign::End;
                 FlexItem("##flex_col_right", config);
                 ImGui::TextUnformatted("alignSelf=End → 靠右");
@@ -219,13 +229,13 @@ namespace
             {
                 FlexItemConfig config;
                 config.width = FlexLength::Px(140.0f);
-                config.height = FlexLength::Px(28.0f);
+                config.height = FlexLength::Auto();
                 config.minWidth = FlexLength::Px(120.0f);
                 config.maxWidth = FlexLength::Px(260.0f);
-                config.measure = FlexMeasureSize(ImVec2(140.0f, 28.0f));
-                config.estimatedSize = ImVec2(140.0f, 28.0f);
+                config.measure = FlexMeasureSize(ImVec2(140.0f, ImGui::GetTextLineHeight() + 6.0f));
+                config.estimatedSize = ImVec2(140.0f, ImGui::GetTextLineHeight() + 6.0f);
                 FlexItem("##flex_fixed_measure", config);
-                ImGui::TextUnformatted("固定尺寸 140×28");
+                ImGui::TextUnformatted("文本自动高度");
                 EndFlexItem();
             }
         }
