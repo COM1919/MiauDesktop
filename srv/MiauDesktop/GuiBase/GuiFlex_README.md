@@ -88,6 +88,19 @@ item.measure = GuiBase::FlexMeasureSize(ImVec2(120, 32));
 FlexItem 内部可以继续 `BeginFlex`。内层 Flex 使用当前 item 的矩形作为可用区域，
 自身仍然只在 item 内部定位；外层 item 的尺寸由外层配置或 measure 决定。
 
+item 内部如果需要 `BeginChild` / 自绘内容按 item 宽度布局，使用：
+
+```cpp
+const ImVec2 itemSize = GuiBase::FlexItemSize();
+ImGui::BeginChild("##child", ImVec2(itemSize.x - 16.0f, 120.0f), true);
+```
+
+`FlexItemSize()` 返回当前打开 item 的矩形尺寸；不在 item 内时返回 `(0,0)`。
+同一行里高度不同的控件（Button / Switch / Slider / Segmented 等），建议用
+`FlexConfig{alignItems = FlexAlign::Center}` 的 Flex 行，并让 item 使用 Auto 高度
+（默认 `autoMeasureContent` 会量出控件实际高度），不要用 `ImGui::SameLine`
+手动拼接——那只会按行顶对齐，视觉上会高低不齐。
+
 ## 5. 限制与后续可补全
 
 - `autoMeasureContent` 的兜底基于“最后一个 ImGui item 的矩形 + 当前光标”：

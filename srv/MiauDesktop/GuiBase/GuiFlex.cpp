@@ -732,7 +732,10 @@ namespace
         ImGui::SetCursorScreenPos(record.rect.min);
         if (config.clip)
         {
-            ImGui::PushClipRect(record.rect.min, record.rect.max, true);
+            // 文本/图标在抗锯齿边缘可能超出矩形 1px；稍微外扩裁剪区，避免字形被切边。
+            ImGui::PushClipRect(ImVec2(record.rect.min.x - 1.0f, record.rect.min.y - 1.0f),
+                                 ImVec2(record.rect.max.x + 1.0f, record.rect.max.y + 1.0f),
+                                 true);
         }
         return true;
     }
@@ -1008,5 +1011,16 @@ namespace
     bool IsInFlex()
     {
         return !g_flexStack.empty();
+    }
+
+    ImVec2 FlexItemSize()
+    {
+        FlexContext* context = CurrentFlexContext();
+        if (context == nullptr || context->openItemIndex < 0 ||
+            context->openItemIndex >= static_cast<int>(context->items.size()))
+        {
+            return ImVec2(0.0f, 0.0f);
+        }
+        return context->items[static_cast<std::size_t>(context->openItemIndex)].rect.Size();
     }
 } // namespace GuiBase

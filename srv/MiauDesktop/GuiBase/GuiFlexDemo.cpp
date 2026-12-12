@@ -36,6 +36,23 @@ namespace
         return config;
     }
 
+    // 演示用：一行内不同高度的控件按垂直中心对齐。
+    void BeginCenterRow(const char* id)
+    {
+        FlexConfig row;
+        row.direction = FlexDirection::Row;
+        row.gap = 8.0f;
+        row.alignItems = FlexAlign::Center;
+        row.width = FlexLength::Percent(100.0f);
+        row.height = FlexLength::Auto();
+        BeginFlex(id, row);
+    }
+
+    FlexItemConfig AutoItem()
+    {
+        return FlexItemConfig(); // Auto + autoMeasureContent
+    }
+
     void DrawToolbarTab()
     {
         static bool bold = true;
@@ -88,11 +105,18 @@ namespace
 
         ImGui::Spacing();
         ImGui::TextDisabled("EndFlex 之后继续使用原始 ImGui 调用（光标已被推进到容器底部）：");
+        BeginCenterRow("##flex_after_toolbar");
+        FlexItem("##raw_bold", AutoItem());
         ImGui::Checkbox("粗体", &bold);
-        ImGui::SameLine();
+        EndFlexItem();
+        FlexItem("##raw_grid", AutoItem());
         ImGui::Checkbox("显示网格", &grid);
-        ImGui::SameLine();
+        EndFlexItem();
+        FlexItem("##raw_zoom", AutoItem());
+        ImGui::SetNextItemWidth(180.0f);
         ImGui::SliderFloat("缩放", &zoom, 0.5f, 2.0f, "%.1fx");
+        EndFlexItem();
+        EndFlex();
         ImGui::Separator();
 
         ImGui::TextDisabled("2) column 容器 + alignSelf=End：横向右对齐");
@@ -260,7 +284,9 @@ namespace
             ImGui::TextUnformatted("右侧 item：原始 ImGui 调用");
             ImGui::SameLine();
             ImGui::TextDisabled("（SameLine 正常工作）");
-            if (ImGui::BeginChild("##flex_raw_child", ImVec2(0.0f, 120.0f), true))
+            const ImVec2 itemSize = FlexItemSize();
+            const float childWidth = std::max(120.0f, itemSize.x - 16.0f);
+            if (ImGui::BeginChild("##flex_raw_child", ImVec2(childWidth, 120.0f), true))
             {
                 const ImVec2 origin = ImGui::GetCursorScreenPos();
                 ImGui::GetWindowDrawList()->AddRectFilled(
@@ -270,7 +296,7 @@ namespace
                 ImGui::SetCursorScreenPos(ImVec2(origin.x + 8.0f, origin.y + 4.0f));
                 ImGui::TextUnformatted("自定义坐标绘制");
                 ImGui::SetCursorScreenPos(ImVec2(origin.x, origin.y + 34.0f));
-                ImGui::TextUnformatted("item 内的 BeginChild 仍按 ImGui 规则工作。");
+                ImGui::TextWrapped("item 内的 BeginChild 仍按 ImGui 规则工作。");
             }
             ImGui::EndChild();
             EndFlexItem();
@@ -304,47 +330,68 @@ namespace
         ImGui::TextDisabled("   全部 GuiBase 交互控件均已提供 Options/Ex；原签名保持可用。");
 
         ImGui::SeparatorText("原签名");
+        BeginCenterRow("##compat_old_row");
+        FlexItem("##compat_old_btn", AutoItem());
         GuiButton("原版按钮", ImVec2(120.0f, 32.0f));
-        ImGui::SameLine();
+        EndFlexItem();
+        FlexItem("##compat_old_switch", AutoItem());
         GuiSwitch("原版开关", &enabled);
-        ImGui::SameLine();
+        EndFlexItem();
+        FlexItem("##compat_old_seg", AutoItem());
         GuiSegmented("##compat_seg_old", segments, 3, &segment);
+        EndFlexItem();
+        EndFlex();
 
         ImGui::SeparatorText("Options / Ex（可调位置、尺寸等参数）");
         GuiButtonOptions buttonOptions;
         buttonOptions.size = ImVec2(150.0f, 36.0f);
         buttonOptions.icon = ICON_FA_GEAR;
         buttonOptions.pressScale = 0.97f;
-        GuiButtonEx("Ex 按钮", buttonOptions);
-        ImGui::SameLine();
-
         GuiSwitchOptions switchOptions;
         switchOptions.trackWidth = 56.0f;
         switchOptions.trackHeight = 28.0f;
         switchOptions.showLabel = true;
-        GuiSwitchEx("Ex 开关", &enabled, switchOptions);
-        ImGui::SameLine();
-
         GuiSegmentedOptions segmentOptions;
         segmentOptions.width = 240.0f;
         segmentOptions.height = 32.0f;
+
+        BeginCenterRow("##compat_ex_row");
+        FlexItem("##compat_ex_btn", AutoItem());
+        GuiButtonEx("Ex 按钮", buttonOptions);
+        EndFlexItem();
+        FlexItem("##compat_ex_switch", AutoItem());
+        GuiSwitchEx("Ex 开关", &enabled, switchOptions);
+        EndFlexItem();
+        FlexItem("##compat_ex_seg", AutoItem());
         GuiSegmentedEx("##compat_seg_ex", segments, 3, &segment, segmentOptions);
+        EndFlexItem();
+        EndFlex();
 
         ImGui::Spacing();
         GuiSliderOptions sliderOptions;
         sliderOptions.width = 240.0f;
         sliderOptions.height = 22.0f;
+        BeginCenterRow("##compat_slider_row");
+        FlexItem("##compat_slider", AutoItem());
         GuiSliderFloatEx("Ex 滑块", &compatSlider, 0.0f, 1.0f, "%.2f", sliderOptions);
-        ImGui::SameLine();
+        EndFlexItem();
+        FlexItem("##compat_check", AutoItem());
         GuiCheckboxEx("Ex 复选", &compatCheck, GuiCheckboxOptions());
-        ImGui::SameLine();
+        EndFlexItem();
+        FlexItem("##compat_text", AutoItem());
         GuiTextOptions inlineText;
         inlineText.fontSize = 15.0f;
         GuiTextEx("文本", inlineText);
+        EndFlexItem();
+        EndFlex();
 
         GuiInputOptions inputOptions;
         inputOptions.placeholder = "Ex 输入框";
+        BeginCenterRow("##compat_input_row");
+        FlexItem("##compat_input", AutoItem());
         GuiInputTextEx("##compat_input", &compatText, ImVec2(260.0f, 0.0f), inputOptions);
+        EndFlexItem();
+        EndFlex();
 
         GuiTabsOptions tabsOptions;
         tabsOptions.height = 32.0f;

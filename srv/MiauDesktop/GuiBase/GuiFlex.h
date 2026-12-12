@@ -254,6 +254,10 @@ namespace GuiBase
     // 当前是否处于 Flex 容器内（可用于自定义控件判断是否接管尺寸）。
     bool IsInFlex();
 
+    // 当前打开的 FlexItem 的矩形尺寸；不在 item 内时返回 (0,0)。
+    // 用于 item 内部的 BeginChild / 自定义内容尺寸，避免使用整个窗口的可用宽度。
+    ImVec2 FlexItemSize();
+
     // 完整演示页：由 GuiGallery 的“Flex 布局”标签页调用。
     void FlexLayoutDemo();
 } // namespace GuiBase
